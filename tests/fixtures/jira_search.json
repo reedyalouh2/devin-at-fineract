@@ -1,0 +1,85 @@
+{
+  "startAt": 0,
+  "maxResults": 100,
+  "total": 5,
+  "issues": [
+    {
+      "key": "FINERACT-9001",
+      "fields": {
+        "summary": "Interest is off by one cent after loan reschedule",
+        "description": "Steps to reproduce:\n1. Create a loan product with daily interest recalculation.\n2. Disburse, then reschedule via /api/v1/rescheduleloans.\n\nExpected result: the schedule keeps the product's rounding mode.\nActual result: LoanScheduleAssembler rounds HALF_UP and the last installment is 0.01 higher.",
+        "status": {"name": "Open"},
+        "issuetype": {"name": "Bug"},
+        "labels": [],
+        "components": [{"name": "Loan"}],
+        "assignee": null,
+        "created": "2026-09-01T10:00:00.000+0000",
+        "updated": "2026-11-20T10:00:00.000+0000",
+        "comment": {"comments": []}
+      }
+    },
+    {
+      "key": "FINERACT-9002",
+      "fields": {
+        "summary": "SQL injection in report parameter",
+        "description": "A report parameter is concatenated into SQL. Details sent privately.",
+        "status": {"name": "Open"},
+        "issuetype": {"name": "Bug"},
+        "labels": [],
+        "components": [],
+        "assignee": null,
+        "created": "2026-10-01T10:00:00.000+0000",
+        "updated": "2026-11-01T10:00:00.000+0000",
+        "comment": {"comments": []}
+      }
+    },
+    {
+      "key": "FINERACT-9003",
+      "fields": {
+        "summary": "Savings account closure fails with NPE",
+        "description": "Closing a savings account with a pending hold throws an exception in SavingsAccountDomainServiceJpa. Expected result: a validation error.",
+        "status": {"name": "In Progress"},
+        "issuetype": {"name": "Bug"},
+        "labels": [],
+        "components": [],
+        "assignee": {"displayName": "A Contributor"},
+        "created": "2026-10-10T10:00:00.000+0000",
+        "updated": "2026-11-25T10:00:00.000+0000",
+        "comment": {"comments": []}
+      }
+    },
+    {
+      "key": "FINERACT-9004",
+      "fields": {
+        "summary": "Charge waiver leaves outstanding balance",
+        "description": "Waiving a charge on an overdue installment leaves the outstanding balance unchanged in LoanChargeWritePlatformServiceImpl. Steps to reproduce: add an overdue charge, waive it, check the summary.",
+        "status": {"name": "Open"},
+        "issuetype": {"name": "Bug"},
+        "labels": [],
+        "components": [],
+        "assignee": null,
+        "created": "2026-10-10T10:00:00.000+0000",
+        "updated": "2026-11-28T10:00:00.000+0000",
+        "comment": {"comments": [
+          {"author": {"displayName": "B Contributor"}, "created": "2026-11-28T10:00:00.000+0000",
+           "body": "I'm working on this, PR coming soon."}
+        ]}
+      }
+    },
+    {
+      "key": "FINERACT-9005",
+      "fields": {
+        "summary": "Implement support for multi-currency savings",
+        "description": "We need it.",
+        "status": {"name": "Open"},
+        "issuetype": {"name": "Bug"},
+        "labels": [],
+        "components": [],
+        "assignee": null,
+        "created": "2021-01-01T10:00:00.000+0000",
+        "updated": "2022-01-01T10:00:00.000+0000",
+        "comment": {"comments": []}
+      }
+    }
+  ]
+}

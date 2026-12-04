@@ -1,0 +1,30 @@
+# Copy to config.toml and fill in. config.toml is git-ignored.
+# The Devin API key is read from the DEVIN_API_KEY environment variable, never from this file.
+
+[devin]
+api = "v3"                  # "v3" reports ACUs per session, which cost per merged PR needs; "v1" doesn't
+org_id = ""                 # v3 only: your organization id (org-...)
+max_acu_per_session = 8     # sent as max_acu_limit; Devin stops a session at this cap
+run_budget_acu = 60         # no new session starts once spent + in-flight caps would pass this
+usd_per_acu = 0             # your plan's price per ACU; 0 leaves dollars out of the scorecard
+poll_seconds = 60
+max_concurrent = 2
+session_timeout_minutes = 240   # stop polling after this; the session itself still stops at its ACU cap
+
+[fineract]
+fork_repo = "your-github-user/fineract"
+allow_test_stack = false    # may Devin start the Docker test stack for integration tests?
+
+[arms.baseline]             # Devin as a new customer would use it: the ticket and "open a PR"
+prompt = "devin/prompts/baseline.md"
+knowledge = "none"          # knowledge_ids = []
+structured_output = false
+tags = ["fineract", "baseline"]
+
+[arms.deployed]             # Devin after this deployment: skill, Knowledge, pre-review check
+prompt = "devin/prompts/deployed.md"
+knowledge = "deployment"    # the ids harness/sync_primitives.py saved in devin/ids.json
+structured_output = true
+tags = ["fineract", "deployed"]
+playbook_id = ""            # only if your account still has Playbooks instead of Skills: paste the
+                            # body of .agents/skills/fineract-ticket-to-pr/SKILL.md into a Playbook

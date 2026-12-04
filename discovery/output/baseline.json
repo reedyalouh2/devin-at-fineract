@@ -1,0 +1,97 @@
+{
+  "repo": "apache/fineract",
+  "generated_at": "2026-12-04 00:38 UTC",
+  "window": {
+    "start": "2026-10-05",
+    "end": "2026-12-03",
+    "days": 60
+  },
+  "merged": {
+    "count": 594,
+    "per_day": 9.9,
+    "time_to_merge": {
+      "all": {
+        "count": 594,
+        "median_hours": 168.3,
+        "p75_hours": 424.5,
+        "p90_hours": 1282.5,
+        "share_within_1_day": 0.16,
+        "share_within_7_days": 0.5
+      },
+      "by_association": {
+        "CONTRIBUTOR": {
+          "count": 583,
+          "median_hours": 168.7,
+          "p75_hours": 425.8,
+          "p90_hours": 1282.5,
+          "share_within_1_day": 0.16,
+          "share_within_7_days": 0.496
+        },
+        "MEMBER": {
+          "count": 10,
+          "median_hours": 119.9,
+          "p75_hours": 120.0,
+          "p90_hours": 190.8,
+          "share_within_1_day": 0.2,
+          "share_within_7_days": 0.8
+        },
+        "NONE": {
+          "count": 1,
+          "median_hours": 2458.7,
+          "p75_hours": 2458.7,
+          "p90_hours": 2458.7,
+          "share_within_1_day": 0.0,
+          "share_within_7_days": 0.0
+        }
+      }
+    },
+    "top_authors": {
+      "rymghosn": 56,
+      "adamsaghy": 39,
+      "oleksii-novikov-onix": 32,
+      "alberto-art3ch": 29,
+      "Abhishek6122008": 22,
+      "ImalkaPerera": 21,
+      "SamaSVM": 20,
+      "samchinmaya": 19
+    },
+    "bot_authored": 14
+  },
+  "closed_unmerged": {
+    "count": 36,
+    "share_of_closed": 0.057
+  },
+  "open_now": 71,
+  "queries": {
+    "merged": "repo:apache/fineract is:pr is:merged merged:2026-10-05..2026-12-03",
+    "closed_unmerged": "repo:apache/fineract is:pr is:closed is:unmerged closed:2026-10-05..2026-12-03",
+    "open": "repo:apache/fineract is:pr is:open"
+  },
+  "git": {
+    "history_starts": "2026-02-02",
+    "merges_by_person": {
+      "Adam Saghy": 463,
+      "Aman Mittal": 63,
+      "V\u00edctor Romero": 31,
+      "Arnold G\u00e1lovics": 21,
+      "Adam Monsen": 4,
+      "Aleksandar Vidakovic": 3,
+      "mariiaKraievska": 1
+    },
+    "top_merger_share": 0.79,
+    "non_merge_commits": 793,
+    "commits_with_assisted_by": 249,
+    "assisted_by_share": 0.314,
+    "assisted_by_tools": {
+      "claude": 228,
+      "codex": 8,
+      "gpt": 4,
+      "gemini": 4,
+      "copilot": 2,
+      "grok bot (ai coding assistant)": 2,
+      "antigravity": 1,
+      "grok bot": 1,
+      "muse-spark-1.3": 1
+    }
+  }
+}

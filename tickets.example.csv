@@ -1,0 +1,4 @@
+ticket_key,summary,description,jira_url,open_prs
+FINERACT-9901,"EXAMPLE ROW: replace with discovery/jira_candidates.py output","Example description. Steps to reproduce: 1) create a loan product with daily interest 2) disburse 3) the schedule shows {interest: 0.01} too much. Expected: rounding follows the product's setting.",,
+FINERACT-9902,"EXAMPLE ROW: replace with discovery/jira_candidates.py output","Example description for a second ticket.",,"https://github.com/apache/fineract/pull/0 (example)"
+FINERACT-9903,"EXAMPLE ROW: replace with discovery/jira_candidates.py output","Example description for a third ticket.",,

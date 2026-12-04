@@ -1,0 +1,94 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Fineract ticket result",
+  "description": "What a Devin session reports when it finishes one Fineract ticket.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ticket", "outcome", "summary", "tests", "pre_review_check", "confidence", "friction"],
+  "properties": {
+    "ticket": {"type": "string", "pattern": "^FINERACT-[0-9]+$"},
+    "outcome": {
+      "type": "string",
+      "enum": ["ready_for_review", "needs_human", "already_addressed", "not_reproducible", "blocked_environment"]
+    },
+    "summary": {"type": "string", "description": "One or two sentences a reviewer reads first."},
+    "root_cause": {"type": "string"},
+    "branch": {"type": "string", "description": "Branch pushed to the fork, e.g. devin/FINERACT-2690-interest-rounding."},
+    "proposed_pr_title": {"type": "string", "pattern": "^FINERACT-[0-9]+: [A-Z]"},
+    "commits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sha", "subject"],
+        "properties": {"sha": {"type": "string"}, "subject": {"type": "string"}}
+      }
+    },
+    "files_changed": {"type": "array", "items": {"type": "string"}},
+    "reproduced": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": {"type": "string", "enum": ["failing_test_before_fix", "manually", "no"]},
+        "evidence": {"type": "string", "description": "The failing assertion or output line."}
+      }
+    },
+    "tests": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["added", "ran"],
+      "properties": {
+        "added": {"type": "array", "items": {"type": "string"}},
+        "ran": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["command", "result"],
+            "properties": {
+              "command": {"type": "string"},
+              "result": {"type": "string", "enum": ["pass", "fail", "not_run"]},
+              "note": {"type": "string"}
+            }
+          }
+        }
+      }
+    },
+    "pre_review_check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ran", "blocked"],
+      "properties": {
+        "ran": {"type": "boolean"},
+        "blocked": {"type": "boolean"},
+        "blocking_rules": {"type": "array", "items": {"type": "string"}},
+        "warnings_explained": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["rule", "why_acceptable"],
+            "properties": {"rule": {"type": "string"}, "why_acceptable": {"type": "string"}}
+          }
+        }
+      }
+    },
+    "confidence": {"type": "string", "enum": ["high", "medium", "low"]},
+    "risk_notes": {"type": "string", "description": "What a reviewer should look at hardest."},
+    "questions_for_human": {"type": "array", "items": {"type": "string"}},
+    "friction": {
+      "type": "array",
+      "description": "What cost time: machine, build, ticket or instructions. Feeds the setup and product feedback.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["category", "detail"],
+        "properties": {
+          "category": {"type": "string", "enum": ["machine", "build", "tests", "ticket", "instructions", "other"]},
+          "detail": {"type": "string"}
+        }
+      }
+    }
+  }
+}

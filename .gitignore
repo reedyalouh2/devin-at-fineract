@@ -1,0 +1,12 @@
+# Local settings and Devin ids (organization-specific)
+config.toml
+devin/ids.json
+
+# Dry runs are not evidence
+runs/dry-run-*/
+
+# Raw review comments: public, but people's words; only the aggregate is committed
+discovery/output/cache/
+
+__pycache__/
+*.pyc

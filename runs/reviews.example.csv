@@ -1,0 +1,3 @@
+arm,ticket,gate_blocked,review_minutes,submitted,pr_url,merged,notes
+baseline,FINERACT-0000,yes,40,no,,no,"what blocked, what you changed, why you stopped"
+deployed,FINERACT-0000,no,12,yes,https://github.com/apache/fineract/pull/0000,pending,"review rounds, reviewer comments"
