@@ -24,12 +24,17 @@ Fineract's own guidance applies on top of this skill. Read `AGENTS.md` in the Fi
 repository first. Use `@skills:fineract-testing` for anything about tests and
 `@skills:fineract-database` for any Liquibase or schema change.
 
-## 1. Start from upstream
+## 1. Start from the pilot's starting point
+
+Branch from the fork's `develop`, which a person brought up to date with Fineract's just before the pilot
+and leaves alone until it ends, so every session starts from the same code. Fetch `upstream` too, to see
+whether someone has fixed the ticket since.
 
 ```bash
 cd ~/repos/fineract
+git fetch origin develop
 git fetch upstream develop
-git switch -c devin/<TICKET>-<short-slug> upstream/develop
+git switch -c devin/<TICKET>-<short-slug> origin/develop
 ```
 
 Check the ticket isn't already fixed: `git log --oneline upstream/develop --grep '<TICKET>'`.
@@ -43,7 +48,7 @@ done or in progress, stop and report `already_addressed`.
    with the question in `questions_for_human`. Don't guess at business rules for loans,
    interest or accounting.
 3. If the prompt names a reproduction branch, the backlog check already wrote a failing test.
-   Bring it over with `git fetch origin <branch>` and `git cherry-pick upstream/develop..FETCH_HEAD`,
+   Bring it over with `git fetch origin <branch>` and `git cherry-pick origin/develop..FETCH_HEAD`,
    then run it and confirm it still fails. Otherwise write a test that fails for the reason in the
    ticket, in the module you will change. Prefer a unit test. Run it and keep the failing line for
    your report: `./gradlew :<module>:test --tests <TestClass>`.
@@ -65,7 +70,7 @@ cd ~/repos/fineract
 ./gradlew :<module>:spotlessApply
 ./gradlew :<module>:test --tests <TestClass>
 python3 ~/repos/devin-at-fineract/checks/pre_review_check.py \
-    --repo-dir ~/repos/fineract --base upstream/develop --profile agent --gradle --gradle-tests
+    --repo-dir ~/repos/fineract --base origin/develop --profile agent --gradle --gradle-tests
 ```
 
 Fix every BLOCK. You may leave a WARN only if you explain it in `pre_review_check.warnings_explained`.

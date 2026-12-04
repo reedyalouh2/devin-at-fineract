@@ -9,7 +9,8 @@ the submitter checks before signing, because Fineract's AI policy makes them acc
 Writes, in runs/<id>/packets/:
   README.md         the review queue: cleanest branches first
   <TICKET>.md       the review packet
-  <TICKET>.pr.md    a pull request description in Fineract's own template, checklist left for you to tick
+  <TICKET>.pr.md    a pull request description in Fineract's own template, checklist left for you to tick;
+                    drafted only for a fix with no red flags
 """
 
 import argparse
@@ -28,6 +29,7 @@ QUEUE = [  # (outcome, heading); the order is the order a submitter works in
     ("not_reproducible", "Couldn't reproduce"),
     ("blocked_environment", "Stopped by the machine"),
 ]
+TEMPLATE = "https://github.com/apache/fineract/blob/develop/.github/pull_request_template.md"
 # Copied from apache/fineract .github/pull_request_template.md (Apache License 2.0), develop on 2026-12-02.
 # The boxes stay unticked: ticking them is the submitter's statement, not Devin's.
 FINERACT_CHECKLIST = """## Checklist
@@ -51,9 +53,10 @@ def is_test_file(path):
     return "/src/test/" in path or path.startswith(("integration-tests/", "fineract-e2e-tests"))
 
 
-def red_flags(output, schema_errors=()):
+def red_flags(output, schema_errors=(), repro_branch=None):
     """Every place Devin's claims and its evidence disagree. An empty list means the packet is consistent,
-    not that the change is right: that is still the submitter's call."""
+    not that the change is right: that is still the submitter's call. repro_branch: where the backlog check
+    left a failing test for this bug, if it ran."""
     flags = [f"Devin's report doesn't match the schema: {e}" for e in schema_errors]
     check = output.get("pre_review_check") or {}
     reproduced = (output.get("reproduced") or {}).get("status", "no")
@@ -66,7 +69,9 @@ def red_flags(output, schema_errors=()):
     elif check.get("blocked"):
         flags.append("The pre-review check blocked this branch: " + ", ".join(check.get("blocking_rules") or ["?"]))
     if reproduced != "failing_test_before_fix":
-        flags.append("No test failed before the fix, so nothing shows the bug existed and is now gone.")
+        flags.append("No test failed before the fix, so nothing shows the bug existed and is now gone."
+                     + (f" The backlog check left a failing test on `{repro_branch}`, and this fix doesn't use it."
+                        if repro_branch else ""))
         if output.get("confidence") == "high":
             flags.append("Devin says high confidence without a test that failed first.")
     if not tests.get("added"):
@@ -95,7 +100,7 @@ def finished_fixes(run_dir):
     return sorted(out, key=lambda item: int(item[0]["ticket"].split("-")[1]))
 
 
-def verify_steps(output, fork):
+def verify_steps(output, fork, flags=()):
     branch = output.get("branch", "<branch>")
     production = [f for f in output.get("files_changed") or [] if not is_test_file(f)]
     commands = [t["command"] for t in (output.get("tests") or {}).get("ran") or [] if t.get("result") == "pass"]
@@ -118,12 +123,18 @@ def verify_steps(output, fork):
               "- [ ] **Open the pull request yourself** with the description in "
               f"`{output.get('ticket')}.pr.md`, ticking each box only if it's true.",
               "- [ ] **Answer the reviewers yourself.** Devin doesn't comment on apache/fineract."]
+    if flags:  # no draft while the evidence doesn't back the claims: a draft would make the branch look ready
+        which = "the red flag" if len(flags) == 1 else f"all {len(flags)} red flags"
+        lines.insert(2, f"- [ ] **Resolve {which} above**, yourself or by sending the branch back to Devin.")
+        lines[-2] = ("- [ ] **Open the pull request yourself**, writing the description in Fineract's "
+                     f"[template]({TEMPLATE}). None is drafted for a branch with red flags, so a draft "
+                     "never makes a branch look ready.")
     return lines
 
 
 def packet(record, output, errors, fork):
     ticket = output.get("ticket", record["ticket"])
-    flags = red_flags(output, errors)
+    flags = red_flags(output, errors, record.get("repro_branch"))
     branch = output.get("branch")
     check = output.get("pre_review_check") or {}
     tests = output.get("tests") or {}
@@ -133,6 +144,8 @@ def packet(record, output, errors, fork):
     facts = [f"[JIRA]({JIRA}/{ticket})", f"[Devin session]({record.get('url')})"]
     if branch:
         facts.append(f"[branch on the fork](https://github.com/{fork}/tree/{branch})")
+    if record.get("repro_branch"):
+        facts.append(f"[the backlog check's failing test](https://github.com/{fork}/tree/{record['repro_branch']})")
     if record.get("acus_consumed") is not None:
         facts.append(f"{record['acus_consumed']:g} ACUs")
     lines += [" · ".join(facts), "",
@@ -163,7 +176,7 @@ def packet(record, output, errors, fork):
     if output.get("risk_notes"):
         lines += ["", "## Look hardest at", "", output["risk_notes"]]
     if output.get("outcome") == "ready_for_review":
-        lines += ["", "## Before you sign", ""] + verify_steps(output, fork)
+        lines += ["", "## Before you sign", ""] + verify_steps(output, fork, flags)
     if output.get("friction"):
         lines += ["", "## What slowed Devin down", ""]
         lines += [f"- **{f['category']}**: {f['detail']}" for f in output["friction"]]
@@ -225,8 +238,11 @@ def main(argv=None):
     for record, output, errors in fixes:
         text, flags = packet(record, output, errors, fork)
         (out / f"{record['ticket']}.md").write_text(text)
-        if output.get("outcome") == "ready_for_review":
-            (out / f"{record['ticket']}.pr.md").write_text(pr_description(record, output))
+        draft = out / f"{record['ticket']}.pr.md"
+        if output.get("outcome") == "ready_for_review" and not flags:
+            draft.write_text(pr_description(record, output))
+        elif draft.exists():
+            draft.unlink()  # a draft from an earlier, cleaner report would no longer be true
         items.append((record, output, errors, flags))
     index = queue(items, run_dir.name)
     (out / "README.md").write_text(index)

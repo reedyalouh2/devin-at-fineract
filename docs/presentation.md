@@ -1,16 +1,18 @@
 # The presentation
 
-The end-of-pilot review: the meeting a deployed engineer runs with the customer when a pilot ends. It's
-written as a talk. Each slide gives what's on screen, what to say, and the file every number comes from, so
+The end-of-pilot review: the meeting a deployed engineer runs with the customer when a pilot ends. This
+pilot is staged. I chose Fineract as my customer myself, and the live Devin sessions are still to run, so one
+slide waits for them. Everything else is real: the data, the checks and the scripts. It's written as a
+talk. Each slide gives what's on screen, what to say, and the file every number comes from, so
 any number can be backed up if someone asks. About 15 minutes, then questions.
 
 **The story in one sentence:** Fineract's limit is one person's attention, so this deployment makes Devin
 spend as little of it as possible. Devin proves a bug before fixing it, checks its own claims, follows the
 project's rules exactly, hands every change to a person, and learns from every review.
 
-> **Two slides wait for the live runs.** Slide 14 (results) is filled in from `runs/<id>/scorecard.md` and
-> my review notes once the Devin sessions have run. Until then, present it with the rehearsal's output and
-> say plainly that it's a rehearsal.
+> **One slide waits for the live runs.** Slide 14 (results) is filled in from `runs/<id>/scorecard.md` and
+> my review notes once the Devin sessions have run. Until then, show its table empty and say why: a
+> rehearsal's numbers are made up, and an empty table can't be mistaken for a result.
 
 | Part | Slides | Minutes |
 | --- | --- | --- |
@@ -24,7 +26,7 @@ project's rules exactly, hands every change to a person, and learns from every r
 ## 1. Devin at Apache Fineract: a pilot review
 
 **On screen:** the title. Underneath: "Customer: the Apache Fineract project. Deployed engineer: me."
-And the goal, large: **"More accepted fixes per minute of a maintainer's attention."**
+And the goal, large: **"More accepted fixes for less of the maintainers' attention."**
 
 **Say:** "I didn't have a bank to deploy Devin at, so I found the closest public thing to a bank's
 codebase and treated it as my customer. I measured how it works, found what was broken, built the
@@ -111,8 +113,8 @@ care about, and arrive in exactly the shape the project accepts."
 - Unsigned commit: the automated checks fail (`verify-commits.yml`)
 - Title without an open ticket: the automated checks fail (`pr-title-check.yml`)
 - No `Assisted-By` line, no accountable person: against the AI policy (`CONTRIBUTING.md`)
-- **No Docker: nothing compiles.** True since 11 November (FINERACT-2069), while `CONTRIBUTING.md` still
-  says Docker isn't required
+- **No Docker: nothing compiles.** True since 11 November (FINERACT-2069), and `CONTRIBUTING.md` doesn't
+  mention it: its prerequisites are Java 25 and Gradle
 - The build asks for 12 GB of memory (`gradle.properties`)
 
 **Say:** "Out of the box, an agent's pull request fails the automated checks before a person reads it.
@@ -125,16 +127,22 @@ written anywhere, and the fix to the guide is a pull request I'll offer the proj
 
 **On screen:**
 
-> **Success** = accepted fixes per minute of a maintainer's attention
+> **Success** = more accepted fixes for less of the maintainers' attention
+>
+> **Attention per accepted fix** = the maintainers' comments on every pull request submitted, accepted or
+> not ÷ fixes they accepted. My own review minutes are counted the same way.
 >
 > **Cost per accepted fix** = every ACU spent, failed sessions and backlog checks included ÷ fixes the
 > maintainers accepted
 
-Underneath: "A fair comparison: the same tickets, chosen before any session, on the same machine. Plain
-Devin gets the prompt a busy maintainer would actually type."
+Underneath: "A fair comparison: the same tickets, chosen before any session, the same starting code, and
+machines that build Fineract the same way. Plain Devin gets the prompt a busy maintainer would actually
+type."
 
-**Say:** "Not pull requests opened. Those are cheap to make and expensive to review. And I count every
-ACU, including the ones that produced nothing, because that's what a customer pays."
+**Say:** "Not pull requests opened. Those are cheap to make and expensive to review. Nobody can clock a
+maintainer's minutes, so I count what they had to write: every comment on every pull request I submitted,
+including the ones they turned down. And I count every ACU, including the ones that produced nothing,
+because that's what a customer pays."
 
 **Source:** [Measuring success](5-measuring-success.md), [`pilot/score.py`](../pilot/score.py).
 
@@ -201,17 +209,19 @@ confidence', but no test failed before the fix, none was added, and the one it r
 before you spend a minute on the code. Branches without red flags go to the front of the queue."
 
 **Source:** [`review_packet.py`](../pilot/review_packet.py),
-[this packet](../examples/fix-run/packets/FINERACT-9905.md), [a clean one](../examples/fix-run/packets/FINERACT-9901.md).
+[this packet](../examples/fix-run/packets/FINERACT-9904.md), [a clean one](../examples/fix-run/packets/FINERACT-9901.md).
 
 ## 11. As strict as the customer, and no stricter
 
 **On screen:** large: **"The pre-review check blocks 0 of the 40 changes the maintainers most recently
-accepted."** Smaller: "My first version raised 99 warnings on that accepted code. Narrowed to what
+accepted."** Smaller: "One rule, as I first wrote it: 99 warnings on 11 of those 40. Narrowed to what
 `AGENTS.md` actually says: 0."
 
 **Say:** "Before holding Devin to a rule, I tested every rule against the maintainers' own decisions. A
 rule that blocks code they accepted disagrees with them. A check stricter than the customer just creates
-noise for the people it's meant to protect."
+noise for the people it's meant to protect." If asked what it catches: "This test can't show that, since
+all 40 were accepted. It shows the check raises no false alarms. Here's what a block looks like," and open
+[the made-up example](../examples/pre-review-check/check-report.md): five blocks, each citing its source.
 
 **Source:** [`pre_review_check.py`](../checks/pre_review_check.py), [`calibrate.py`](../checks/calibrate.py),
 [`check_calibration.md`](../discovery/output/check_calibration.md).
@@ -248,7 +258,7 @@ repository:
 
    Open `runs/dry-run-demo/backlog-report.md`: the verdicts, the evidence and the drafted tracker comments.
 
-2. **The red flags** (30 seconds): open [the packet with six red flags](../examples/fix-run/packets/FINERACT-9905.md)
+2. **The red flags** (30 seconds): open [the packet with six red flags](../examples/fix-run/packets/FINERACT-9904.md)
    and its [queue](../examples/fix-run/packets/README.md), where the clean branch comes first.
 
 3. **What maintainers taught us** (30 seconds): open [the learning report](../examples/fix-run/learning.md)
@@ -259,19 +269,21 @@ live, every file above is already in [`examples/`](../examples/README.md).
 
 ## 14. Results `[after the live runs]`
 
-**On screen:** the scorecard: the same tickets, the same machine, the two ways of working through them.
+**On screen:** the scorecard: the same tickets, the same starting code, the two ways of working through
+them.
 
 | | Plain Devin | With this deployment |
 | --- | --- | --- |
 | Backlog checks run first | none | |
 | Fix sessions | | |
 | ACUs spent, all included | | |
-| Produced a reviewable change | | |
+| Devin said it was ready | | |
+| Devin's claims and evidence agree | n/a | |
 | Passed the pre-review check | | |
 | Accepted upstream (merged) | | |
-| Maintainer comments per submitted change, median | | |
+| **Maintainer comments per accepted fix** | | |
+| **My review minutes per accepted fix** | | |
 | **Dollars per accepted fix** | | |
-| **Review minutes per accepted fix** | | |
 
 Under it: stale tickets closed with evidence by the backlog check.
 
@@ -280,9 +292,10 @@ repository's contributing guidelines', on a machine that can build." Then: "Fail
 cost on both sides, and every backlog check is charged to the deployment's side." Say the sample size
 out loud.
 
-**Source:** `runs/<id>/scorecard.md`, written by [`score.py`](../pilot/score.py). Until the live runs, use
-the rehearsal's scorecard, which [Run it yourself](7-run-it-yourself.md) produces in five minutes and
-which says DRY RUN at the top.
+**Source:** `runs/<id>/scorecard.md`, written by [`score.py`](../pilot/score.py), and
+[what each row means](5-measuring-success.md#the-scorecard). Until the live runs, show the table empty. A
+rehearsal ([Run it yourself](7-run-it-yourself.md)) produces a scorecard in five minutes, but its numbers
+are made up, so it stays off this slide.
 
 ## 15. Feedback for Cognition
 
@@ -313,7 +326,8 @@ decisions. The backlog check, the review packet, the learning loop and the score
 
 **The next 30 days:**
 
-- Run the live pilot: the backlog check on the shortlist, then the two-way comparison.
+- Run the live pilot: the backlog check on [the shortlist](../discovery/output/jira_candidates.md) (74
+  candidates out of 187 open bugs, drawn up on 4 December), then the two-way comparison.
 - Offer the documentation fix for the Docker requirement upstream, as my own pull request.
 - Post the backlog check's comments on stale tickets, after checking each one's evidence.
 - Ask a maintainer to co-review the first batch, and grow only if their minutes per accepted fix fall.
@@ -326,12 +340,12 @@ the kickoff call."
 ## Questions to prepare for
 
 **"Why are there no live results?"** My Devin quota ran out before the live runs. Everything that doesn't
-need Devin is real: the measurements, the Docker finding, the calibrated check, and every script, with 64
-automated tests and full rehearsals. The runbook is ready ([Run it yourself](7-run-it-yourself.md)), and the
+need Devin is real: the measurements, the Docker finding, the bug shortlist, the check tested against 40
+accepted changes, and every script, with 78 automated tests and full rehearsals. The runbook is ready ([Run it yourself](7-run-it-yourself.md)), and the
 results slide is waiting for it.
 
-**"Isn't the comparison rigged?"** Both sides get the same tickets, chosen before any session, on the same
-machine, which can build. Plain Devin gets the prompt a real maintainer would write. Failures count on both
+**"Isn't the comparison rigged?"** Both sides get the same tickets, chosen before any session, and start
+from the same commit, on machines that can build Fineract. Plain Devin gets the prompt a real maintainer would write. Failures count on both
 sides, and the backlog check's whole cost is charged to the deployment.
 
 **"Isn't the backlog check just a cheaper fix session?"** No. It never fixes anything, so its cap can stay
@@ -368,3 +382,5 @@ the same shape as a bank, which is who's buying Devin.
 - **The pre-review check's rules**, each with its source in Fineract's files ([`pre_review_check.py`](../checks/pre_review_check.py)).
 - **The judgment calls** and what I'd do differently ([Decisions](decisions.md)).
 - **Every output, on made-up tickets** ([`examples/`](../examples/README.md)), in case the demo breaks.
+
+Back to [the documents](README.md).

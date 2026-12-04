@@ -47,13 +47,22 @@ work has to arrive in exactly the shape the project accepts: written up by a per
 I built Fineract from scratch, the way Devin's machine would, and found three things the contributor guide
 doesn't mention.
 
-1. **Compiling needs Docker.** Since FINERACT-2069 on 11 November 2026 (commit `b932dfdcb`), one build step
-   (`:fineract-querydsl:querydslCodegen`) starts a PostgreSQL database in a Docker container to generate
-   code from the schema. The core module depends on it, so without Docker nothing compiles. The contributor
-   guide, last changed on 2 November, still says the unit tests "shouldn't need any special
-   servers/services running" (`CONTRIBUTING.md` line 32) and "Docker is not required, though" (line 97).
-   Anyone, person or agent, who sets up a machine by the guide fails on the first build, and nothing tells
-   them why.
+1. **Compiling needs Docker.** Docker is a tool that runs software in self-contained "containers". Since
+   FINERACT-2069 on 11 November 2026 (commit `b932dfdcb`), one build step starts a PostgreSQL database in
+   a container to generate code from the database schema (`QuerydslCodegenAction.java`, lines 72 and 73).
+   The core module depends on that step, so without Docker nothing compiles. This is what my first build
+   printed:
+
+   ```
+   Execution failed for task ':fineract-querydsl:querydslCodegen'
+   > A failure occurred while executing org.apache.fineract.querydsl.QuerydslCodegenAction
+      > QueryDSL SQL code generation failed
+   ```
+
+   The contributor guide, last changed on 2 November, doesn't mention it. Its prerequisites are Java 25
+   and Gradle (`CONTRIBUTING.md` lines 215 to 218), and it says the unit tests "shouldn't need any special
+   servers/services running" (line 32). Anyone, person or agent, who sets up a machine by the guide fails
+   on the first build, and the error doesn't say why.
 2. **The build asks for 12 GB of memory.** `gradle.properties` sets `-Xmx12g` together with a long list of
    `--add-exports` flags. A smaller machine needs a personal override that keeps every one of those flags,
    or a code checker called Error Prone breaks.
@@ -72,12 +81,16 @@ Before holding Devin to a pre-review check, I ran the check on the 40 changes th
 recently accepted. A rule that blocks changes the maintainers accepted is a rule that disagrees with them.
 
 **Result: it blocks none of the 40** ([`discovery/output/check_calibration.md`](../discovery/output/check_calibration.md)).
-It took two corrections to get there. My first version of the rule about Fineract's newer command pattern
-(`AGENTS.md`) raised 99 warnings on accepted code. I narrowed it to what `AGENTS.md` actually asks: new code
-in features that already use the pattern. The rule should never have applied to test code either, and
-with both fixes the warnings dropped to 0. The warnings that remain are advisory and match how maintainers
-work: four large changes, three single-commit changes whose title differs from the commit, one change
-without test updates, and one database migration.
+It took one correction to get there. My first version of the rule about Fineract's older command style
+(`AGENTS.md`) warned on every new line that used it: 99 warnings on 11 of the 40 accepted changes. I
+narrowed it to what `AGENTS.md` actually asks: production code, in features that already use the newer
+style. Then it raised none. `calibrate.py` recomputes both numbers. Nine warnings remain, all advisory, and
+they match how maintainers work: four large changes, three single-commit changes whose title differs from
+the commit, one change without test updates, and one database migration.
+
+This shows the check raises no false alarms on accepted work. It can't show what the check catches, since
+every one of the 40 was accepted, and it covers the rules Devin's own run applies: signatures and the
+ticket's status are checked later, when the person submitting runs the stricter mode.
 
 **What follows:** the check is as strict as the customer and no stricter. A stricter check would only
 create noise for the reviewers it's meant to protect.
@@ -100,3 +113,5 @@ matters, not the person.
 The scripts: [`baseline_metrics.py`](../discovery/baseline_metrics.py) measures,
 [`draw_charts.py`](../discovery/draw_charts.py) draws, and [`calibrate.py`](../checks/calibrate.py) tests the
 check against accepted changes. Each runs again with one command (see [Run it yourself](7-run-it-yourself.md)).
+
+**Next:** [3. The design](3-the-design.md)

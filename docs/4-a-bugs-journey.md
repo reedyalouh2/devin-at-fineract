@@ -29,17 +29,24 @@ sequenceDiagram
 
 The script reads open bugs from Fineract's tracker and scores each one, giving its reasons. Clear steps to
 reproduce, expected and actual values, and a stack trace all raise a score. It leaves out tickets that are
-assigned, recently claimed in a comment, already being fixed in an open pull request, or that look
-security-related. A person makes the final choice, because choosing work is a judgment about what the
+assigned and recently active, claimed in a comment, already being fixed in an open pull request, or that
+look security-related. A person makes the final choice, because choosing work is a judgment about what the
 project wants. The choice is saved as a list of tickets.
+
+This step has run for real. On 4 December, 113 of Fineract's 187 open bugs were left out: 72 assigned and
+updated in the last 90 days, 30 claimed in a comment, 8 with an open pull request and 3 that looked
+security-related. [The shortlist](../discovery/output/jira_candidates.md) ranks the 74 that remain. One of
+the 12 with the top score is FINERACT-3315: "Updating a scheduled email campaign fails with 500
+(NullPointerException on recurrenceStartDate)".
 
 ## 2. Prove
 
 **Who:** Devin, with a spending cap of 3 ACUs. **Told:** [the bug-check prompt](../devin/prompts/reproduce.md),
 which ends: "Check whether this bug still happens on the current develop branch. Don't fix it."
 
-Devin branches from the latest code, looks for a commit that already fixed the bug, writes the smallest
-test that would fail if the bug were real, and runs it. For FINERACT-9901 the test fails:
+Devin branches from the pilot's starting point (the latest code, fixed for the whole pilot), looks for a
+commit that already fixed the bug, writes the smallest test that would fail if the bug were real, and runs
+it. For FINERACT-9901 the test fails:
 
 > **FINERACT-9901**: Still happens: the schedule rounds each day's interest separately instead of the
 > period's total, so a 30-day period can come out one cent high. Failing test on
@@ -72,8 +79,9 @@ unclear, Devin would stop and ask instead of guessing.
 The check reads only the lines Devin changed. Rules that would make Fineract's automated checks fail, or
 that `CONTRIBUTING.md` forbids outright, **block**: for example printing to the console instead of logging,
 or a commit without an `Assisted-By` line. Softer rules **warn**, and Devin must explain each warning it
-leaves in its report. With Docker available, the check also compiles the changed modules and runs their
-style checks and tests.
+leaves in its report. When Devin runs it, the check also compiles the changed modules and runs their style
+checks and unit tests, which is why Devin's machine needs Docker. [An example](../examples/pre-review-check/check-report.md)
+shows a made-up first attempt blocked five times, then passing once Devin fixed each problem.
 
 ## 5. Hand over
 
@@ -91,10 +99,11 @@ The packet's core is a table that puts each claim Devin makes next to its eviden
 Then it lists the steps to check the fix by hand, with commands ready to copy. Take the fix out and watch
 the new test fail, then put it back and watch it pass.
 
-This packet has no red flags. [The packet for FINERACT-9905](../examples/fix-run/packets/FINERACT-9905.md),
+This packet has no red flags. [The packet for FINERACT-9904](../examples/fix-run/packets/FINERACT-9904.md),
 another made-up fix, has six. Devin said "high confidence", but no test failed before the fix, no test was
 added, and the one test it ran failed. The packet puts that at the top, before anyone spends time on the
-code. **Devin's own claims are checked against its own evidence, not taken on trust.**
+code. **Devin's claims are checked against its own evidence, and the person who signs reruns that
+evidence.**
 
 ## 6. Sign and submit
 
@@ -134,3 +143,5 @@ The scorecard counts what went in (sessions, ACUs including the backlog check, m
 came out (fixes passed, submitted and accepted, and the comments and change requests maintainers had to
 write). The numbers that matter are cost, my time and the maintainers' time per accepted fix.
 [Measuring success](5-measuring-success.md) explains each row and the fair comparison behind it.
+
+**Next:** [5. Measuring success](5-measuring-success.md)

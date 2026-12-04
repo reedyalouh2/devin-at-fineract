@@ -89,7 +89,8 @@ class FakeDevin:
         if self.api == "v3":
             digest = int(hashlib.sha256(session_id.encode()).hexdigest(), 16)
             cap = payload.get("max_acu_limit") or 10
-            data["acus_consumed"] = round(min(cap, 1.5 + digest % 60 / 10), 1) if done else 0.5
+            # A session that reaches its cap is stopped before it can report, so one that reports spent less.
+            data["acus_consumed"] = round(min(cap * 0.9, 1.5 + digest % 60 / 10), 1) if done else 0.5
         return 200, data
 
 

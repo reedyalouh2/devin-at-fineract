@@ -32,14 +32,18 @@ way the real API would, and everything it produces says DRY RUN.
 
 ## Safety built in
 
-- **A budget for each run.** The runner won't start a session if the ACUs already spent, plus the caps of
-  sessions still running, plus this session's cap, could pass the run's budget.
+- **A budget for each mode in each run.** The runner won't start a session if what that mode has already
+  spent, plus the caps of its sessions still running, plus this session's cap, could pass its budget. A
+  session the runner stopped watching counts at its full cap, since it keeps running on Devin. Tickets the
+  budget leaves out are listed in `not-started.json`, and the scorecard shows them.
 - **It can stop and restart safely.** The log records each session the moment it starts, so a run that's
   interrupted picks up its sessions instead of starting them again.
-- **Nothing Devin reports is trusted unchecked.** Every structured result is checked against its format on
-  arrival ([`schema_check.py`](schema_check.py)), and the problems are recorded with it.
-- **Prompts can't drift.** Each prompt's fingerprint is stored with every session, so neither side of the
-  comparison can quietly change mid-run.
+- **Devin's reports are checked twice.** On arrival, each structured result is checked against its format
+  ([`schema_check.py`](schema_check.py)), and any problems are recorded with it. Then the review packet
+  checks Devin's claims against the evidence it reports. Neither proves the evidence is true, so the person
+  who signs reruns it.
+- **Instructions can't drift.** A fingerprint of each mode's prompt, skill and Knowledge is stored with
+  every session, and the runner refuses to continue a run if any of them changed.
 - **The API key stays out of files.** It's read from the `DEVIN_API_KEY` environment variable and never
   written anywhere.
 - **Rehearsals never mix with evidence.** Dry runs go to `runs/dry-run-*`, which git ignores.

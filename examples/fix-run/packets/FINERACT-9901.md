@@ -1,10 +1,10 @@
-> **Illustration.** Made-up tickets and results, run through the real scripts to show what this file looks like. Nothing here happened. See [the examples](../../README.md).
+> **Illustration.** Made-up tickets and results, run through the real scripts to show what this file looks like. Nothing here happened, and links to tickets, sessions, branches and pull requests lead nowhere. See [the examples](../../README.md).
 
 # Review packet: FINERACT-9901
 
 > **DRY RUN.** No Devin session ran. This only shows the packet's shape.
 
-[JIRA](https://issues.apache.org/jira/browse/FINERACT-9901) · [Devin session](https://app.devin.ai/sessions/devin-example0001) · [branch on the fork](https://github.com/your-github-user/fineract/tree/devin/FINERACT-9901-round-daily-interest-once) · 4.6 ACUs
+[JIRA](https://issues.apache.org/jira/browse/FINERACT-9901) · [Devin session](https://app.devin.ai/sessions/devin-example0001) · [branch on the fork](https://github.com/your-github-user/fineract/tree/devin/FINERACT-9901-round-daily-interest-once) · [the backlog check's failing test](https://github.com/your-github-user/fineract/tree/devin/repro/FINERACT-9901) · 4.6 ACUs
 
 **Devin's outcome:** `ready_for_review` with high confidence
 

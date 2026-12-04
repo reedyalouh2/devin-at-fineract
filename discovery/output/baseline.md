@@ -36,3 +36,4 @@ The 8 most active authors of merged pull requests (names withheld) wrote 56, 39,
 - People who wrote the 793 accepted commits: **108**, plus 2 bots that update dependencies.
 - Commits with an `Assisted-By` trailer: **249 of 793** (31%), written by 47 people and 0 bots.
 - Tools named in those trailers: claude (228), codex (8), gpt (4), gemini (4), copilot (2), grok bot (ai coding assistant) (2), antigravity (1), grok bot (1), muse-spark-1.3 (1)
+- The most common exact values: `claude-opus-5-5` (158), `claude code-claude-opus-5-5` (17), `claude-opus-5.5` (8), `claude-code-claude-sonnet-5-5` (7), `claude-code-opus-5.5` (7), `claude opus 5.5` (7), `claude code-claude-fable-5-2` (5), `claude-code-opus-5` (4), `openai-codex-gpt-6` (3), `chatgpt-gpt-6` (3)

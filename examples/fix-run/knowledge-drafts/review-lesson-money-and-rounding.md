@@ -3,7 +3,7 @@ name: Fineract review lesson - money and rounding
 trigger_description: When writing or changing apache/fineract code that involves money and rounding
 status: draft
 ---
-> **Illustration.** Made-up tickets and results, run through the real scripts to show what this file looks like. Nothing here happened. See [the examples](../../README.md).
+> **Illustration.** Made-up tickets and results, run through the real scripts to show what this file looks like. Nothing here happened, and links to tickets, sessions, branches and pull requests lead nowhere. See [the examples](../../README.md).
 
 Draft from pilot/learn_from_reviews.py. Replace this text with one instruction and one example, then set status to ready.
 

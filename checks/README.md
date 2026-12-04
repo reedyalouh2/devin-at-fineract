@@ -34,17 +34,26 @@ or `LOG.trace()` is used, or code in a feature that already uses Fineract's newe
 the older command style (`AGENTS.md`).
 
 It has two modes. **`agent`**, which Devin runs, skips signatures and the ticket's status, because the
-person submitting handles both. **`submit`**, which that person runs, checks everything.
+person submitting handles both. **`submit`**, which that person runs, checks everything. If Apache's JIRA
+can't be reached, the ticket-status rule only warns, so the person checks the status by hand.
 
 ## Tested against the maintainers' own decisions
 
 A rule that blocks changes the maintainers accepted disagrees with them. So before holding Devin to the
 check, I ran it on the 40 changes they had most recently accepted.
 
-**It blocks none of them** ([`check_calibration.md`](../discovery/output/check_calibration.md)). My first
-version of the `CommandDispatcher` rule raised 99 warnings on that accepted code. I narrowed it to what
-`AGENTS.md` actually asks: new code in features that already use the newer style, and never test code.
-With both corrections it raises none.
+**It blocks none of them** ([`check_calibration.md`](../discovery/output/check_calibration.md)). It took
+one correction. My first version of the rule about Fineract's older command style warned on every new line
+that used it: 99 warnings on 11 of the 40 accepted changes. I narrowed it to what `AGENTS.md` actually asks,
+production code in features that already use the newer style, and it raises none. `calibrate.py`
+recomputes both numbers. Nine advisory warnings remain, and they match how the maintainers work: four large
+changes, three one-commit changes whose title differs from the commit, one without test updates and one
+database migration.
+
+What this shows, and what it doesn't: the check raises no false alarms on work the maintainers accepted.
+It can't show what the check catches, since all 40 were accepted. [An example](../examples/pre-review-check/check-report.md)
+shows that on a made-up change: five blocks, each citing its source, and the corrected change passing. It ran in `agent` mode, so signatures and
+the ticket's status weren't checked, and no Gradle task ran.
 
 ## Making a change yours: `prepare_submission.sh`
 

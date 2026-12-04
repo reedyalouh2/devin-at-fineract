@@ -39,6 +39,25 @@ class JiraCandidatesTest(unittest.TestCase):
         self.assertIn("working on it", self.score("FINERACT-9004")[2])
         self.assertIn("open pull request", self.score("FINERACT-9001", ["https://github.com/apache/fineract/pull/1"])[2])
 
+    def test_nobody_is_named(self):
+        rows = []
+        for key, issue in self.issues.items():
+            score, reasons, excluded = self.score(key)
+            rows.append(jira.to_row(issue, score, reasons, excluded, []))
+        written = json.dumps(rows) + jira.to_markdown(rows, NOW, 60)
+        for name in ("A Contributor", "B Contributor"):
+            self.assertNotIn(name, written)
+        self.assertEqual(next(r for r in rows if r["ticket_key"] == "FINERACT-9003")["assigned"], "yes")
+
+    def test_summary_counts_what_was_left_out_and_lists_candidates(self):
+        rows = [jira.to_row(issue, *self.score(key), []) for key, issue in self.issues.items()]
+        report = jira.to_markdown(rows, NOW, 60)
+        self.assertIn("**5 open bugs** were read. **3** were left out", report)
+        self.assertIn("| Assigned to someone, and updated in the last 90 days | 1 |", report)
+        self.assertIn("| Looks security-related, so it goes through SECURITY.md instead | 1 |", report)
+        self.assertIn("[FINERACT-9001](https://issues.apache.org/jira/browse/FINERACT-9001)", report)
+        self.assertNotIn("FINERACT-9002", report)  # left-out tickets are counted, not listed
+
     def test_feature_shaped_old_ticket_scores_low(self):
         score, reasons, excluded = self.score("FINERACT-9005")
         self.assertEqual(excluded, "")
@@ -91,8 +110,8 @@ class MineReviewsTest(unittest.TestCase):
             return {"pr": pr, "reviewer": reviewer, "url": f"u{pr}", "body": "x" * 30, "themes": themes}
 
         rows = {r["theme"]: r for r in mine.aggregate([
-            c(1, "r1", ["money-and-rounding"]), c(1, "r1", ["money-and-rounding"]), c(2, "r2", ["money-and-rounding"]),
-            c(3, "r1", ["null-handling"]),
+            c(1, "reviewer-one", ["money-and-rounding"]), c(1, "reviewer-one", ["money-and-rounding"]),
+            c(2, "reviewer-two", ["money-and-rounding"]), c(3, "reviewer-one", ["null-handling"]),
         ])}
         money = rows["money-and-rounding"]
         self.assertEqual((money["comments"], money["prs"], money["reviewers"]), (3, 2, 2))
@@ -101,6 +120,7 @@ class MineReviewsTest(unittest.TestCase):
         self.assertFalse(rows["null-handling"]["qualifies"])
         report = mine.to_markdown(list(rows.values()), "w", 3, 4)
         self.assertIn("| money-and-rounding | 2 | 2 | 3 | **nowhere** | yes |", report)
+        self.assertNotIn("reviewer-one", report)  # reviewers are counted, never named
 
 
 class BaselineTest(unittest.TestCase):
@@ -157,9 +177,23 @@ class GitStatsTest(unittest.TestCase):
         self.assertEqual(stats["commit_authors"], {"people": 1, "bots": 1})
         self.assertEqual(stats["assisted_by_authors"], {"people": 1, "bots": 0})
         self.assertEqual(stats["assisted_by_tools"], {"claude": 1})
+        self.assertEqual(stats["assisted_by_values"], {"claude": 1})
         written = json.dumps(stats)
         for name in ("Alice", "Pat Person", "dependabot"):
             self.assertNotIn(name, written)
+
+
+    def test_exact_assisted_by_values_keep_the_model_and_version(self):
+        with tempfile.TemporaryDirectory() as repo:
+            self.git(repo, "init", "-q", "-b", "develop")
+            for i, trailer in enumerate(["claude-opus-5-5", "Claude-Opus-5-5", "claude-sonnet-5-5", "GPT-5"]):
+                self.git(repo, "commit", "-q", "--allow-empty", "-m", f"FINERACT-{i}: Fix\n\nAssisted-By: {trailer}")
+            self.git(repo, "commit", "-q", "--allow-empty", "-m", "FINERACT-9: Fix without help")
+            stats = baseline_metrics.git_stats(repo, dt.date(2026, 10, 5), dt.date(2026, 12, 3))
+        self.assertEqual(stats["commits_with_assisted_by"], 4)
+        self.assertEqual(stats["assisted_by_tools"], {"claude": 3, "gpt": 1})  # tools collapse versions
+        self.assertEqual(stats["assisted_by_values"],  # exact values keep them, ignoring case
+                         {"claude-opus-5-5": 2, "claude-sonnet-5-5": 1, "gpt-5": 1})
 
 
 class ChartTest(unittest.TestCase):

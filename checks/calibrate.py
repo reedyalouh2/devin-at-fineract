@@ -5,6 +5,10 @@
 A rule that blocks code the maintainers accepted is either wrong or stricter than the customer, and both
 matter before Devin is held to it. The Assisted-By rule is left out by default: it applies to this deployment's
 AI-assisted commits, not to every contributor's. Writes discovery/output/check_calibration.md.
+
+What this measures: false alarms on code the maintainers accepted. It can't show what the check catches,
+since every change here was accepted. It runs the agent profile, which leaves signatures and the ticket's
+status to prepare_submission.sh, and it runs no Gradle task.
 """
 
 import argparse
@@ -32,6 +36,25 @@ def merged_prs(repo, count):
                 title = next((line for line in body.splitlines() if line.strip()), "")
                 prs.append((sha, subject.split()[3], title))
     return prs[:count]
+
+
+def first_version_of_legacy_rule(added, uses_dispatcher):
+    """The legacy-command-api rule as I first wrote it: a warning on every new line that uses the older
+    command style, in any file. Kept so the narrowing in checks/README.md can be checked."""
+    return [gate.Finding("legacy-command-api", "warn", "", "AGENTS.md > Command processing", f"{a.path}:{a.line}")
+            for a in added if gate.LEGACY_COMMAND_API.search(a.text)]
+
+
+def count_rule(repo, prs, rule, check):
+    """(warnings, pull requests warned) for one rule, with that rule's check swapped in."""
+    original, gate.check_legacy_command_api = gate.check_legacy_command_api, check
+    try:
+        counts = [sum(f["rule"] == rule for f in gate.run_checks(repo, f"{sha}^1", f"{sha}^2", "agent",
+                                                                  title=title)["findings"])
+                  for sha, _, title in prs]
+    finally:
+        gate.check_legacy_command_api = original
+    return sum(counts), sum(1 for c in counts if c)
 
 
 def main(argv=None):
@@ -65,6 +88,17 @@ def main(argv=None):
              "| Rule | Level | Times | Example |", "|---|---|---|---|"]
     lines += [f"| {r} | block | {n} | {examples[r]} |" for r, n in blocks.most_common()]
     lines += [f"| {r} | warn | {n} | {examples[r]} |" for r, n in warns.most_common()]
+    first, first_prs = count_rule(args.repo_dir, prs, "legacy-command-api", first_version_of_legacy_rule)
+    lines += ["", f"The `legacy-command-api` rule as first written, a warning on every new line that uses the older "
+              f"command style, raises **{first} warnings on {first_prs} of these {len(prs)} accepted changes**. "
+              f"As narrowed to what `AGENTS.md` asks (production code in features that already use "
+              f"`CommandDispatcher`), it raises {warns['legacy-command-api']}.", "",
+              "This measures false alarms only: every change here was accepted, so it can't show what the check "
+              "catches. It runs the agent profile, which leaves signatures and the ticket's status to "
+              "`prepare_submission.sh`, and it runs no Gradle task."
+              + (f" It leaves out {', '.join(f'`{r}`' for r in args.ignore)}"
+                 + (", which applies only to AI-assisted commits." if args.ignore == ["assisted-by"] else ".")
+                 if args.ignore else "")]
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text("\n".join(lines) + "\n")
     print("\n".join(lines))

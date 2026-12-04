@@ -2,9 +2,11 @@
 
     GITHUB_TOKEN=... python3 discovery/jira_candidates.py
 
-Reads Apache JIRA's public REST API and GitHub search, and writes discovery/output/jira_candidates.csv in
-the same columns as tickets.csv plus score, reasons and why a ticket was left out. Choosing the tickets is
-your call: copy the rows you pick into tickets.csv.
+Reads Apache JIRA's public REST API and GitHub search, and writes two files to discovery/output/:
+jira_candidates.md, the shortlist for people to read, and jira_candidates.csv, in the same columns as
+tickets.csv plus score, reasons and why a ticket was left out. Choosing the tickets is your call: copy the
+rows you pick into tickets.csv. The CSV holds each ticket's full text, which is people's words, so git
+ignores it. Nobody is named in either file: a ticket is only marked as taken.
 
 Left out: anything that looks security-related (it goes through SECURITY.md, not public pull requests),
 tickets someone is visibly working on, and tickets an open pull request already mentions. Only Open and In
@@ -31,7 +33,11 @@ DEFAULT_JQL = ('project = FINERACT AND status in (Open, "In Progress") AND issue
                "AND resolution = Unresolved ORDER BY updated DESC")
 FIELDS = "summary,description,status,issuetype,priority,labels,components,assignee,created,updated,comment"
 COLUMNS = ["ticket_key", "summary", "description", "jira_url", "open_prs", "score", "reasons", "excluded",
-           "status", "assignee", "updated"]
+           "status", "assigned", "updated"]
+LEFT_OUT = [("assigned,", "Assigned to someone, and updated in the last 90 days"),
+            ("working on it", "Someone said in a recent comment that they're working on it"),
+            ("open pull request", "An open pull request already mentions it"),
+            ("security", "Looks security-related, so it goes through SECURITY.md instead")]
 
 REPRO = re.compile(r"steps to reproduce|expected (result|behaviou?r|output)|actual (result|behaviou?r|output)|"
                    r"reproduc|stack ?trace|exception in", re.IGNORECASE)
@@ -59,12 +65,13 @@ def score_ticket(issue, now, open_prs=()):
         return 0, [], "looks security-related: report through SECURITY.md, not a public pull request"
     if open_prs:
         return 0, [], "an open pull request already mentions it"
-    assignee = (f.get("assignee") or {}).get("displayName")
-    if assignee and (now - updated).days < 90:
-        return 0, [], f"assigned to {assignee} and updated {(now - updated).days} days ago"
+    # Who is working on a ticket matters only as a yes or no, so nobody is ever named in the output.
+    if f.get("assignee") and (now - updated).days < 90:
+        return 0, [], f"assigned, and updated {(now - updated).days} days ago"
     for comment in (f.get("comment") or {}).get("comments", [])[-5:]:
-        if (now - parse_time(comment["created"])).days < 90 and CLAIMED.search(comment.get("body") or ""):
-            return 0, [], f"{comment.get('author', {}).get('displayName', 'someone')} said they are working on it"
+        days = (now - parse_time(comment["created"])).days
+        if days < 90 and CLAIMED.search(comment.get("body") or ""):
+            return 0, [], f"someone said {days} days ago that they're working on it"
 
     score, reasons = 0, []
     if REPRO.search(text):
@@ -115,8 +122,35 @@ def to_row(issue, score, reasons, excluded, open_prs):
     return {"ticket_key": issue["key"], "summary": f.get("summary") or "",
             "description": (f.get("description") or "")[:6000], "jira_url": f"{JIRA}/browse/{issue['key']}",
             "open_prs": " ".join(open_prs), "score": score, "reasons": "; ".join(reasons), "excluded": excluded,
-            "status": (f.get("status") or {}).get("name", ""), "assignee": (f.get("assignee") or {}).get("displayName", ""),
+            "status": (f.get("status") or {}).get("name", ""), "assigned": "yes" if f.get("assignee") else "",
             "updated": f["updated"][:10]}
+
+
+def cell(text):
+    return " ".join(str(text).split()).replace("|", "\\|")
+
+
+def to_markdown(rows, now, check_prs, top=25):
+    """The shortlist for people to read. Ticket text stays in the CSV, which git ignores: it's people's words."""
+    kept = [r for r in rows if not r["excluded"]]
+    left = len(rows) - len(kept)
+    lines = [f"# Bug shortlist: Apache Fineract, {now.day} {now:%B %Y}", "",
+             "_From discovery/jira_candidates.py: open bugs in Fineract's tracker, scored by how ready each is for an "
+             "agent to reproduce and fix. Choosing which to work on stays a person's call. Nobody is named: a ticket "
+             "is only marked as taken._", "",
+             f"**{len(rows)} open bugs** were read. **{left}** were left out, so nobody's work is duplicated and no "
+             f"security problem is fixed in public. **{len(kept)}** remain.", "",
+             "| Left out because | Bugs |", "|---|---|"]
+    lines += [f"| {label} | {sum(key in r['excluded'] for r in rows)} |" for key, label in LEFT_OUT]
+    lines += ["", f"## The {min(top, len(kept))} highest-scoring candidates", "",
+              "| Score | Ticket | Summary | Why |", "|---|---|---|---|"]
+    lines += [f"| {r['score']} | [{r['ticket_key']}]({r['jira_url']}) | {cell(r['summary'])} | {cell(r['reasons'])} |"
+              for r in kept[:top]]
+    lines += ["", "**How the score works:** 2 points for steps to reproduce, expected and actual behaviour, or a stack "
+              "trace; 1 for naming a class, file or endpoint; 1 for a detailed description, or minus 1 for a thin one; "
+              "minus 2 if it sounds like a feature or a refactor; minus 1 if it's old and quiet, because it may already "
+              f"be fixed. Only the {check_prs} highest-scoring candidates were checked for open pull requests."]
+    return "\n".join(lines) + "\n"
 
 
 def main(argv=None):
@@ -147,12 +181,14 @@ def main(argv=None):
         writer = csv.DictWriter(f, fieldnames=COLUMNS)
         writer.writeheader()
         writer.writerows(rows)
+    (OUT / "jira_candidates.md").write_text(to_markdown(rows, now, args.check_prs))
     kept = [r for r in rows if not r["excluded"]]
     print(f"{len(issues)} tickets fetched, {len(kept)} candidates, {len(rows) - len(kept)} left out. "
           f"Top 10:")
     for r in kept[:10]:
         print(f"  {r['score']:>2}  {r['ticket_key']}  {r['summary'][:80]}")
-    print(f"Wrote {OUT / 'jira_candidates.csv'}. Copy the rows you choose into tickets.csv.")
+    print(f"Wrote {OUT / 'jira_candidates.md'} to read, and {OUT / 'jira_candidates.csv'}: copy the rows you "
+          "choose into tickets.csv.")
 
 
 if __name__ == "__main__":

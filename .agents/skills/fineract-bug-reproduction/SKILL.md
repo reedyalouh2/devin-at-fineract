@@ -21,12 +21,16 @@ Never comment on JIRA or open pull requests; the submitter posts what you find.
 
 Read `AGENTS.md` in Fineract first, and use `@skills:fineract-testing` to choose and write the test.
 
-## 1. Start from upstream
+## 1. Start from the pilot's starting point
+
+Branch from the fork's `develop`, which a person brought up to date with Fineract's just before the pilot
+and leaves alone until it ends, so every session tests the same code. Fetch `upstream` too, for step 2.
 
 ```bash
 cd ~/repos/fineract
+git fetch origin develop
 git fetch upstream develop
-git switch -c devin/repro/<TICKET> upstream/develop
+git switch -c devin/repro/<TICKET> origin/develop
 ```
 
 ## 2. Look for an existing fix first (cheap)

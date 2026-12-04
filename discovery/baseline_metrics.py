@@ -124,7 +124,7 @@ def git_stats(git_dir, start, end):
     commits = git_lines(git_dir, "log", "--no-merges", f"--since={since}", f"--until={until}",
                         "--format=%an\x1f%ae\x1f%(trailers:key=Assisted-By,valueonly,separator=%x2C)")
     total = len(commits)
-    tools = Counter()
+    tools, values = Counter(), Counter()
     assisted = 0
     people, bots, assisted_people, assisted_bots = set(), set(), set(), set()
     for line in commits:
@@ -135,6 +135,7 @@ def git_stats(git_dir, start, end):
             assisted += 1
             (assisted_bots if is_bot else assisted_people).add(name)
             tools.update({normalize_tool(v) for v in value.split(",") if v.strip()})
+            values.update({v.strip().lower() for v in value.split(",") if v.strip()})
     merges = sum(mergers.values())
     return {
         "history_starts": min(dates) if dates else None,
@@ -147,6 +148,7 @@ def git_stats(git_dir, start, end):
         "assisted_by_share": round(assisted / total, 3) if total else None,
         "assisted_by_authors": {"people": len(assisted_people), "bots": len(assisted_bots)},
         "assisted_by_tools": dict(tools.most_common()),
+        "assisted_by_values": dict(values.most_common(10)),  # exact values, such as a model's name and version
     }
 
 
@@ -199,6 +201,8 @@ def to_markdown(r):
             f"{g['assisted_by_authors']['people']} people and {g['assisted_by_authors']['bots']} bots.",
             "- Tools named in those trailers: "
             + ", ".join(f"{k} ({v})" for k, v in g["assisted_by_tools"].items()),
+            "- The most common exact values: "
+            + ", ".join(f"`{k}` ({v})" for k, v in g.get("assisted_by_values", {}).items()),
         ]
         if g["history_starts"] and g["history_starts"] > r["window"]["start"]:
             lines.append(f"- Warning: the clone only goes back to {g['history_starts']}; "

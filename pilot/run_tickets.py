@@ -17,6 +17,7 @@ import datetime as dt
 import hashlib
 import json
 import pathlib
+import re
 import string
 import sys
 import time
@@ -71,6 +72,19 @@ def knowledge_ids_for(arm, ids):
     raise SystemExit(f"Unknown knowledge setting {choice!r}")
 
 
+def instructions_fingerprint(arm):
+    """One hash over everything a mode tells Devin that lives in this repository: the prompt, the skill it names,
+    and the Knowledge files when the mode uses them. A run must use one version throughout."""
+    template = (cfg.ROOT / arm["prompt"]).read_text()
+    parts = [template]
+    for name in re.findall(r"@skills:([\w-]+)", template):
+        skill = cfg.ROOT / ".agents" / "skills" / name / "SKILL.md"
+        parts.append(skill.read_text() if skill.exists() else f"(missing skill {name})")
+    if arm.get("knowledge") == "deployment":
+        parts += [f.read_text() for f in sorted((cfg.ROOT / "devin" / "knowledge").glob("*.md"))]
+    return hashlib.sha256("\n\x1e\n".join(parts).encode()).hexdigest()[:16]
+
+
 def read_log(run_dir):
     """Latest line per (arm, ticket)."""
     latest = {}
@@ -93,6 +107,7 @@ class Runner:
         schema_path = self.arm.get("schema")
         self.schema = json.loads((cfg.ROOT / schema_path).read_text()) if schema_path else None
         self.cap = int(self.arm.get("max_acu_limit") or self.devin["max_acu_per_session"])
+        self.fingerprint = instructions_fingerprint(self.arm)
         self.run_dir.mkdir(parents=True, exist_ok=True)
 
     def append(self, record):
@@ -100,13 +115,16 @@ class Runner:
             f.write(json.dumps(record, sort_keys=True) + "\n")
 
     def committed_acus(self, records):
-        """ACUs already spent in this run plus the caps of sessions still running."""
+        """ACUs this mode has spent in this run, plus the caps of its sessions that may still be spending.
+
+        A session the runner stopped watching (timed out) keeps running on Devin until its cap, so it counts at
+        its cap, not at what it had spent when the runner looked away."""
         total = 0.0
         for r in records.values():
-            if r["event"] == "finished":
+            if r["event"] == "finished" and not r.get("timed_out"):
                 total += r["acus_consumed"] if r.get("acus_consumed") is not None else r["acu_cap"]
             else:
-                total += r["acu_cap"]
+                total += max(r.get("acus_consumed") or 0.0, r["acu_cap"])
         return total
 
     def start(self, ticket, ids):
@@ -126,7 +144,9 @@ class Runner:
             "session_id": created["session_id"], "url": created["url"], "started_at": now(), "acu_cap": cap,
             "dry_run": self.dry_run, "api": self.devin["api"], "title": request["title"], "tags": request["tags"],
             "knowledge_ids": request["knowledge_ids"], "structured_output_requested": self.schema is not None,
+            "repro_branch": (ticket.get("repro_branch") or "").strip() or None,
             "template_sha256": hashlib.sha256(self.template.encode()).hexdigest()[:16],
+            "instructions_sha256": self.fingerprint,
             "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest()[:16],
         }
         self.append(record)
@@ -152,11 +172,16 @@ class Runner:
 
     def run(self, tickets, ids):
         records = {k: v for k, v in read_log(self.run_dir).items() if k[0] == self.arm_name}
+        earlier = {r["instructions_sha256"] for r in records.values() if r.get("instructions_sha256")}
+        if earlier - {self.fingerprint}:
+            raise SystemExit(f"The {self.arm_name} prompt, skill or Knowledge changed since this run's first "
+                             f"{self.arm_name} session. One run must use one version throughout: restore the "
+                             "files, or start a new run id.")
         running = {r["session_id"]: r for r in records.values() if r["event"] == "started"}
         pending = [t for t in tickets if (self.arm_name, t["ticket_key"]) not in records]
         if running:
             self.log(f"resuming {len(running)} session(s) already started in {self.run_dir}")
-        all_records = read_log(self.run_dir)
+        all_records = dict(records)  # the budget is per mode, so one mode can't spend another's share
         budget = float(self.devin["run_budget_acu"])
         deadline_s = float(self.devin.get("session_timeout_minutes", 240)) * 60
         stopped_for_budget = False
@@ -180,10 +205,25 @@ class Runner:
                     finished = self.finish(record, session, timed_out=not session["stopped"])
                     all_records[(finished["arm"], finished["ticket"])] = finished
                     del running[session_id]
+        self.record_not_started([t["ticket_key"] for t in pending])
         if stopped_for_budget and pending:
-            self.log(f"stopped: the run budget of {budget:g} ACUs leaves no room for {len(pending)} more "
-                     f"session(s) at {self.cap} ACUs each")
+            self.log(f"stopped: the {self.arm_name} budget of {budget:g} ACUs leaves no room for {len(pending)} "
+                     f"more session(s) at {self.cap} ACUs each. They're listed in not-started.json, and the "
+                     "scorecard shows them.")
         return read_log(self.run_dir)
+
+    def record_not_started(self, keys):
+        """Tickets this mode didn't reach, so the scorecard can't quietly compare unequal lists."""
+        path = self.run_dir / "not-started.json"
+        data = json.loads(path.read_text()) if path.exists() else {}
+        if keys:
+            data[self.arm_name] = keys
+        else:
+            data.pop(self.arm_name, None)
+        if data:
+            path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
+        elif path.exists():
+            path.unlink()
 
 
 def main(argv=None):

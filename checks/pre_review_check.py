@@ -75,7 +75,8 @@ LINE_RULES = [
 
 # The legacy command API is still the common style (AGENTS.md), so it only matters in production code of a
 # feature whose write requests already go through CommandDispatcher. Calibrated on the 40 most recent merged
-# pull requests: flagging every use gave 99 warnings on accepted code, this rule gives none.
+# pull requests: a warning on every new line that uses it gave 99 warnings on 11 of them, and this rule gives
+# none. checks/calibrate.py recomputes both.
 LEGACY_COMMAND_API = re.compile(r"\b(CommandWrapperBuilder|NewCommandSourceHandler|"
                                 r"PortfolioCommandSourceWritePlatformService|FromJsonHelper|JsonCommand)\b|@CommandType\b")
 

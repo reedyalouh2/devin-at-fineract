@@ -59,13 +59,15 @@ class DevinClient:
 
     # ---- plumbing ---------------------------------------------------------------------------
 
-    def _request(self, method, path, payload=None):
+    def _request(self, method, path, payload=None, retry_server_errors=True):
+        """A 429 is always retried: the request was turned away. A server error is retried only when the
+        caller says repeating the request is harmless."""
         headers = {"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json",
                    "User-Agent": "devin-at-fineract"}
         attempts = 5
         for attempt in range(attempts):
             status, data = self.transport(method, self.base_url + path, headers, payload)
-            retryable = status == 429 or status >= 500
+            retryable = status == 429 or (status >= 500 and retry_server_errors)
             if retryable and attempt < attempts - 1:
                 self.sleep(min(60, 5 * 2 ** attempt))
                 continue
@@ -89,7 +91,16 @@ class DevinClient:
         payload.update({k: v for k, v in optional.items() if v is not None})
         if self.api == "v1" and idempotent:
             payload["idempotent"] = True
-        data = self._request("POST", self._sessions_path(), payload)
+        # A server error doesn't mean no session started. v1's idempotent flag makes a retry return the same
+        # session; v3 has no such flag, so retrying could start a second session that nothing logs or watches.
+        safe_to_retry = self.api == "v1" and idempotent
+        try:
+            data = self._request("POST", self._sessions_path(), payload, retry_server_errors=safe_to_retry)
+        except DevinError as error:
+            if error.status >= 500 and not safe_to_retry:
+                raise DevinError(error.status, f"{error}. The session may have started anyway: look for one "
+                                 f"titled {title!r} in Devin before running again.") from error
+            raise
         return {"session_id": data.get("session_id") or data.get("devin_id") or data.get("id"),
                 "url": data.get("url"), "raw": data}
 

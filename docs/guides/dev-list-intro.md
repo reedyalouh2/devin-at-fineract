@@ -26,8 +26,9 @@ What I plan to do:
 - Keep at most three of these pull requests open at a time, so they don't crowd the review queue.
 
 Along the way I noticed that since FINERACT-2069 the build needs Docker to compile (the QueryDSL code generation
-starts PostgreSQL through Testcontainers), while CONTRIBUTING.md still says Docker isn't required. I'd be glad to
-send a small documentation fix for that first, if that's welcome.
+starts PostgreSQL through Testcontainers), but CONTRIBUTING.md doesn't mention it yet: it lists Java 25 and Gradle
+as prerequisites and says the unit tests need no services running. I'd be glad to send a small documentation fix
+for that first, if that's welcome.
 
 Are there bugs you'd especially like help with, or areas you'd rather I avoid? And if you'd prefer I didn't do this
 at all, please say so.

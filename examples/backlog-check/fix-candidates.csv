@@ -1,2 +1,3 @@
 ticket_key,summary,description,jira_url,open_prs,repro_branch
 FINERACT-9901,Daily interest comes out one cent high,"With daily interest, the repayment schedule shows 0.01 more interest than the product's rounding setting gives.",,,devin/repro/FINERACT-9901
+FINERACT-9904,Late-payment fee charged twice,"When an instalment is overdue, the loan shows the late-payment fee twice.",,,devin/repro/FINERACT-9904

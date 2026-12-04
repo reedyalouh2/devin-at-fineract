@@ -40,8 +40,9 @@ Words like `$ticket_key` are filled in for each ticket by [`run_tickets.py`](../
 ## Report formats
 
 Devin ends every backlog check and every fix with a structured report in a fixed format. Each format is a
-JSON Schema, which Devin's API accepts directly, and every report is checked against it on arrival rather
-than trusted.
+JSON Schema, which Devin's API accepts directly, and every report is checked against it on arrival. A
+report in the right format can still be wrong, so the review packet then checks its claims against its
+evidence, and the person who signs reruns that evidence.
 
 - [`reproduction_result.schema.json`](schemas/reproduction_result.schema.json), for the backlog check:
   the verdict and Devin's confidence, the evidence (the test and how it ran), the commit that probably

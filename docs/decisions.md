@@ -53,8 +53,8 @@ from the same list compares the two ways of working through it, and that's the d
 
 **Chosen:** the ticket, "open a pull request", "follow the repository's contributing guidelines".
 **Why:** anything less is a strawman, and anything more is the deployment. The prompt is in
-[`devin/prompts/baseline.md`](../devin/prompts/baseline.md), and its fingerprint is logged with every
-session, so neither side can drift mid-run.
+[`devin/prompts/baseline.md`](../devin/prompts/baseline.md). Its fingerprint is logged with every session
+and checked before each new one, so neither side can drift mid-run.
 
 ## Knowledge holds only what the repository doesn't say
 
@@ -102,7 +102,8 @@ about. With v1, the scorecard leaves cost out rather than guess.
 
 ## At most three open pull requests
 
-**Chosen:** a hard cap, and an introduction on the mailing list before the first ticket comment or pull request.
+**Chosen:** a limit of three, which I keep by hand (no script enforces it), and an introduction on the
+mailing list before the first ticket comment or pull request.
 **Why:** one committer accepts 79% of changes. Flooding their queue would cost the customer exactly what the
 deployment is supposed to save, and it would end the deployment.
 
@@ -119,3 +120,5 @@ Authors are counted, never listed.
 - Whether the backlog check's 3-ACU cap is right. The first live run's spend per verdict will say.
 - Whether review packets shorten review time as much as I expect. My review minutes per branch, recorded
   in `reviews.csv`, will say.
+
+**Next:** [The presentation](presentation.md), or back to [the documents](README.md).

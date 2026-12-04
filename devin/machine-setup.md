@@ -3,15 +3,18 @@
 Devin works in a VM snapshot that you configure once and every session starts from. Getting this
 right is most of the deployment: a session that spends its ACUs fighting the build never reaches the bug.
 
-**Order matters for a fair comparison.** Run the baseline sessions (`run_tickets.py --arm baseline`)
-after steps 1 to 3 and before steps 4 to 6. The baseline should get a machine that can build
-Fineract, as any customer's would, but none of this deployment's skill, Knowledge or pre-review check.
+**Order matters for a fair comparison.** Run plain Devin (`run_tickets.py --arm baseline`) after steps 1
+to 3 and before steps 4 to 6. Plain Devin should get a machine that can build Fineract, as any customer's
+would, but none of this deployment's skills, Knowledge or pre-review check. Each side gets its own snapshot,
+and each snapshot is checked before it's saved.
 
 ## 1. Repositories
 
 Add your Fineract fork in Devin's repository setup, and give Devin access to the fork only, not to
-apache/fineract: Devin pushes branches, and a person submits them. In the machine's terminal, add the
-upstream remote so Devin can branch from the real `develop`:
+apache/fineract: Devin pushes branches, and a person submits them. Every session branches from the fork's
+`develop`, which you bring up to date with Fineract's once, just before the pilot, and then leave alone, so
+both sides start from the same code. In the machine's terminal, add the upstream remote too, so Devin can
+look through Fineract's latest history for fixes made since:
 
 ```bash
 cd ~/repos/fineract
@@ -41,7 +44,15 @@ If the machine has less than about 16 GB, create `~/.gradle/gradle.properties` w
 The first run downloads dependencies, starts the QueryDSL container and fills the Gradle build cache. The
 snapshot keeps that cache, which is the point: later sessions start warm.
 
-Stop here and run the baseline.
+Check the machine with a copy of the kit that you delete afterwards, since plain Devin mustn't find it:
+
+```bash
+git clone --depth 1 https://github.com/<you>/devin-at-fineract /tmp/kit
+bash /tmp/kit/devin/machine/verify_machine.sh --build-only
+rm -rf /tmp/kit
+```
+
+When every line says OK, save this snapshot for plain Devin, and run plain Devin from it.
 
 ## 4. The deployment kit
 

@@ -100,7 +100,7 @@ def to_markdown(rows, window, pr_count, comment_count):
     lines = [f"# What Fineract reviewers ask for ({window})", "",
              f"_{comment_count} reviewer comments on {pr_count} merged pull requests, from "
              "discovery/mine_reviews.py. Themes come from keyword matches, so read the quotes before trusting a "
-             "count._", "",
+             "count. Reviewers are counted, not named._", "",
              "| Theme | Pull requests | Reviewers | Comments | Already written down in | Candidate lesson? |",
              "|---|---|---|---|---|---|"]
     for r in rows:
@@ -108,7 +108,8 @@ def to_markdown(rows, window, pr_count, comment_count):
                      f"{r['covered_by'] or '**nowhere**'} | {'yes' if r['qualifies'] and not r['covered_by'] else 'no'} |")
     for r in rows:
         lines += ["", f"## {r['theme']}", ""]
-        lines += [f"- {e['reviewer']} on [#{e['pr']}]({e['url']}): \"{e['quote']}\"" for e in r["examples"]]
+        # The link leads to the comment; the reviewer's name stays out of what this repository writes down.
+        lines += [f"- On [#{e['pr']}]({e['url']}): \"{e['quote']}\"" for e in r["examples"]]
     return "\n".join(lines) + "\n"
 
 

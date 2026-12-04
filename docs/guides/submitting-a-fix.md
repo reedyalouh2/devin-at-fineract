@@ -44,3 +44,5 @@ you, and this guide is what you do with each branch Devin hands over.
 - At most three Devin-assisted pull requests open at a time. Reviewers' time is the customer's scarcest
   resource.
 - If a maintainer asks you to pause, pause.
+
+Back to [Run it yourself](../7-run-it-yourself.md) or [the documents](../README.md).

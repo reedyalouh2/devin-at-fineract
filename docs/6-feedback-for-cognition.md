@@ -56,7 +56,7 @@ disclosure policy.
 ## 4. Machine checks that run before a snapshot is saved, and again when the customer's build changes
 
 **What happened.** Fineract started needing Docker to compile on 11 November 2026, and its contributor guide
-still says it doesn't ([what we found](2-what-we-found.md#what-the-docs-dont-say)). A Devin machine set up by
+doesn't mention it yet ([what we found](2-what-we-found.md#what-the-docs-dont-say)). A Devin machine set up by
 the guide would spend every session's ACUs failing to build.
 
 **What I built.** A check script, [`verify_machine.sh`](../devin/machine/verify_machine.sh), run by hand
@@ -88,3 +88,5 @@ person to approve it before anything is uploaded.
 
 **The ask.** A supported way to bring review comments back as proposed Knowledge, with the approval step
 built in.
+
+**Next:** [7. Run it yourself](7-run-it-yourself.md)

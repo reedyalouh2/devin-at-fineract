@@ -8,8 +8,8 @@ Facts about building Fineract that `CONTRIBUTING.md` doesn't cover yet (checked 
 - **Compiling needs Docker.** Since FINERACT-2069 (merged 2026-11-11), `:fineract-querydsl:querydslCodegen`
   starts a `postgres:17-alpine` container with Testcontainers to generate QueryDSL classes, and
   `fineract-core` depends on `fineract-querydsl`. Without a running Docker daemon almost every module fails
-  with "QueryDSL SQL code generation failed". `CONTRIBUTING.md` still says unit tests need no services
-  (line 32) and that Docker is not required (line 97); both were written before that change.
+  with "QueryDSL SQL code generation failed". `CONTRIBUTING.md` doesn't mention it yet: its prerequisites
+  list Java 25 and Gradle, and it says the unit tests need no services running (line 32).
 - The task is cacheable and `org.gradle.caching=true` is set, so after one successful run the output comes
   from the Gradle build cache until a Liquibase changelog changes.
 - `gradle.properties` asks for a 12 GB Gradle heap (`-Xmx12g`). If the machine has less memory, lower

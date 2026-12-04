@@ -59,6 +59,23 @@ class ClientTest(unittest.TestCase):
         with self.assertRaises(DevinError):
             client_for(lambda *a, **k: (422, {"detail": "bad"})).create_session("hi")
 
+    def test_session_creation_is_not_repeated_after_a_server_error(self):
+        calls = []
+
+        def transport(method, url, headers, payload=None):
+            calls.append(method)
+            return (502, {"detail": "bad gateway"}) if method == "POST" else (200, {"status": "working"})
+
+        with self.assertRaises(DevinError) as raised:
+            client_for(transport).create_session("hi", title="FINERACT-1 [deployed]")
+        self.assertEqual(calls, ["POST"])  # v3: a retry could start a second session nobody watches
+        self.assertIn("look for one titled 'FINERACT-1 [deployed]'", str(raised.exception))
+        calls.clear()
+        with self.assertRaises(DevinError):
+            client_for(transport, api="v1").create_session("hi")
+        self.assertEqual(len(calls), 5)  # v1 sends idempotent=true, so a retry returns the same session
+        client_for(transport).get_session("devin-1")  # reads are still retried freely
+
     def test_paths_per_api_version(self):
         fake = FakeDevin(api="v1")
         DevinClient(api_key="k", api="v1", transport=fake).create_session("FINERACT-1 hi")
@@ -134,6 +151,42 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(len(self.finished(records, "deployed")), 1)
         self.assertTrue(any("budget" in line for line in self.logs))
 
+    def test_tickets_not_reached_are_recorded_then_cleared(self):
+        config = copy.deepcopy(CONFIG)
+        config["devin"].update(run_budget_acu=10, max_acu_per_session=8, max_concurrent=2)
+        self.runner(FakeDevin(), "deployed", config).run(TICKETS, {"knowledge": {"a": "n"}})
+        not_started = json.loads((self.run_dir / "not-started.json").read_text())
+        self.assertEqual(len(not_started["deployed"]), 2)
+        self.runner(FakeDevin(), "deployed").run(TICKETS, {"knowledge": {"a": "n"}})  # the default budget fits all
+        self.assertFalse((self.run_dir / "not-started.json").exists())
+
+    def test_each_mode_has_its_own_budget(self):
+        config = copy.deepcopy(CONFIG)
+        config["devin"].update(run_budget_acu=8, max_acu_per_session=8, max_concurrent=1)
+        self.runner(FakeDevin(), "baseline", config).run(TICKETS[:1], {})
+        records = self.runner(FakeDevin(), "deployed", config).run(TICKETS[:1], {"knowledge": {"a": "n"}})
+        self.assertEqual(len(self.finished(records, "deployed")), 1)  # plain Devin's spend isn't the deployment's
+
+    def test_a_session_no_longer_watched_counts_at_its_cap(self):
+        runner = self.runner(FakeDevin(), "deployed")
+        watched = {"event": "finished", "timed_out": False, "acus_consumed": 2.0, "acu_cap": 8}
+        unwatched = dict(watched, timed_out=True)  # it keeps running on Devin until its cap
+        self.assertEqual(runner.committed_acus({1: watched, 2: unwatched}), 10.0)
+
+    def test_a_run_refuses_changed_instructions(self):
+        self.runner(FakeDevin(), "deployed").run(TICKETS[:1], {"knowledge": {"a": "n"}})
+        changed = self.runner(FakeDevin(), "deployed")
+        changed.fingerprint = "0000000000000000"  # as if the prompt, skill or Knowledge had been edited
+        with self.assertRaises(SystemExit):
+            changed.run(TICKETS, {"knowledge": {"a": "n"}})
+
+    def test_fingerprint_covers_the_skill_and_knowledge_not_just_the_prompt(self):
+        deployed, baseline = CONFIG["arms"]["deployed"], CONFIG["arms"]["baseline"]
+        self.assertNotEqual(run_tickets.instructions_fingerprint(deployed),
+                            run_tickets.instructions_fingerprint(dict(deployed, knowledge="none")))
+        self.assertEqual(run_tickets.instructions_fingerprint(baseline),
+                         run_tickets.instructions_fingerprint(dict(baseline)))
+
     def test_resume_polls_started_sessions_instead_of_starting_again(self):
         fake = FakeDevin()
         first = self.runner(fake, "deployed")
@@ -171,7 +224,7 @@ class ScoreTest(unittest.TestCase):
         self.assertEqual(stats["acus_total"], 10.0)
         self.assertEqual(stats["acus_per_merged_pr"], 10.0)
         self.assertEqual(stats["usd_per_merged_pr"], 20.0)
-        self.assertEqual(stats["produced_change"], 1)
+        self.assertEqual(stats["claimed_ready"], 1)
         self.assertEqual(stats["gate_passed"], (1, 1))
 
     def test_unknown_acus_leave_cost_out(self):
@@ -181,6 +234,56 @@ class ScoreTest(unittest.TestCase):
         self.assertIsNone(stats["acus_per_merged_pr"])
         self.assertEqual(stats["human_minutes_per_merged_pr"], 30.0)
         self.assertIn("v1 API", score.to_markdown("r", {"baseline": stats}))
+
+    def test_maintainer_attention_is_charged_per_accepted_fix(self):
+        records = [self.record("FINERACT-1", 4.0, "ready_for_review"), self.record("FINERACT-2", 4.0, "ready_for_review")]
+        url = "https://github.com/apache/fineract/pull/"
+        reviews = {("deployed", "FINERACT-1"): {"review_minutes": "10", "pr_url": url + "1", "merged": "yes"},
+                   ("deployed", "FINERACT-2"): {"review_minutes": "20", "pr_url": url + "2", "merged": "no"},
+                   (cfg.BACKLOG_ARM, "FINERACT-3"): {"review_minutes": "15"}}
+        learning = {url + "1": {"maintainer_comments": 3, "changes_requested": 0},
+                    url + "2": {"maintainer_comments": 5, "changes_requested": 1}}
+        backlog = score.backlog_summary([self.record("FINERACT-3", 2.0, arm=cfg.BACKLOG_ARM)], reviews)
+        stats = score.arm_stats(records, reviews, 0, learning, backlog=backlog)
+        # The rejected pull request's comments and the backlog check's minutes count against the one accepted fix.
+        self.assertEqual(stats["maintainer_comments_per_merged_pr"], 8.0)
+        self.assertEqual(stats["human_minutes_per_merged_pr"], 45.0)
+        self.assertEqual(stats["acus_per_merged_pr"], 10.0)
+        partial = score.arm_stats(records, reviews, 0, {url + "1": learning[url + "1"]}, backlog=backlog)
+        self.assertIsNone(partial["maintainer_comments_per_merged_pr"])  # never shown too low
+        self.assertIn("learn_from_reviews.py", " ".join(partial["gaps"]))
+
+    def test_unknown_backlog_cost_leaves_cost_out(self):
+        backlog = score.backlog_summary([self.record("FINERACT-3", None, arm=cfg.BACKLOG_ARM)], {})
+        stats = score.arm_stats([self.record("FINERACT-1", 4.0, "ready_for_review")],
+                                {("deployed", "FINERACT-1"): {"merged": "yes"}}, 2.0, backlog=backlog)
+        self.assertIsNone(stats["acus_per_merged_pr"])
+        self.assertIsNone(stats["usd_per_merged_pr"])
+        self.assertIn("backlog check", " ".join(stats["gaps"]))
+
+    def test_claims_are_counted_apart_from_claims_the_evidence_backs(self):
+        flagged = dict(good_result("FINERACT-2"), tests={"added": [], "ran": []})
+        records = [dict(self.record(r["ticket"], 4.0, "ready_for_review"), structured_output=r)
+                   for r in (good_result("FINERACT-1"), flagged)]
+        stats = score.arm_stats(records, {}, 0)
+        self.assertEqual((stats["claimed_ready"], stats["ready_without_red_flags"]), (2, 1))
+
+    def test_skipped_and_unfinished_sessions_are_shown_and_block_the_cost(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run_dir = pathlib.Path(tmp) / "run"
+            run_dir.mkdir()
+            done = dict(self.record("FINERACT-1", 4.0, "ready_for_review"))
+            started = {"arm": "deployed", "ticket": "FINERACT-2", "event": "started", "acu_cap": 10}
+            (run_dir / "sessions.jsonl").write_text(json.dumps(done) + "\n" + json.dumps(started) + "\n")
+            (run_dir / "not-started.json").write_text(json.dumps({"deployed": ["FINERACT-3"]}))
+            (run_dir / "reviews.csv").write_text("arm,ticket,merged\ndeployed,FINERACT-1,yes\n")
+            with contextlib.redirect_stdout(io.StringIO()):
+                score.main([str(run_dir), "--config", str(cfg.ROOT / "config.example.toml")])
+            text = (run_dir / "scorecard.md").read_text()
+            self.assertIn("**Unequal lists.**", text)
+            self.assertIn("FINERACT-3", text)
+            self.assertIn("| Started, not finished yet | 1 |", text)
+            self.assertIn("| **ACUs per accepted fix** | n/a |", text)
 
 
 class BacklogTest(unittest.TestCase):
@@ -246,7 +349,8 @@ class BacklogTest(unittest.TestCase):
         self.assertEqual((by_arm, len(backlog)), ({}, 3))
         fix = ScoreTest.record("FINERACT-991", 4.0, "ready_for_review")
         reviews = {("deployed", "FINERACT-991"): {"merged": "yes"}}
-        stats = score.arm_stats([fix], reviews, 0, backlog_acus=2.0)
+        backlog = score.backlog_summary([ScoreTest.record("FINERACT-992", 2.0, arm=cfg.BACKLOG_ARM)], reviews)
+        stats = score.arm_stats([fix], reviews, 0, backlog=backlog)
         self.assertEqual((stats["sessions"], stats["acus_per_merged_pr"], stats["acus_backlog_check"]), (1, 6.0, 2.0))
 
     def test_fix_run_prompt_names_the_reproduction_branch(self):
@@ -320,7 +424,31 @@ class PacketTest(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()):
                 review_packet.main([str(run_dir), "--config", str(cfg.ROOT / "config.example.toml")])
             self.assertIn("DRY RUN", (run_dir / "packets" / "README.md").read_text())
-            self.assertTrue((run_dir / "packets" / "FINERACT-991.pr.md").read_text().startswith("<!-- DRY RUN"))
+            packet = (run_dir / "packets" / "FINERACT-991.md").read_text()
+            self.assertIn("DRY RUN", packet)
+            # A dry run claims nothing it can back, so it has red flags and gets no pull request draft.
+            self.assertIn("None is drafted for a branch with red flags", packet)
+            self.assertFalse((run_dir / "packets" / "FINERACT-991.pr.md").exists())
+
+    def test_pull_request_drafted_only_when_there_are_no_red_flags(self):
+        flagged = good_result("FINERACT-2691")
+        flagged["tests"]["added"] = []
+        with tempfile.TemporaryDirectory() as tmp:
+            run_dir = pathlib.Path(tmp) / "run"
+            run_dir.mkdir()
+            records = [{"event": "finished", "arm": "deployed", "ticket": r["ticket"], "url": "u",
+                        "structured_output": r} for r in (good_result(), flagged)]
+            (run_dir / "sessions.jsonl").write_text("".join(json.dumps(r) + "\n" for r in records))
+            stale = run_dir / "packets" / "FINERACT-2691.pr.md"
+            stale.parent.mkdir()
+            stale.write_text("a draft from an earlier report")
+            with contextlib.redirect_stdout(io.StringIO()):
+                review_packet.main([str(run_dir), "--config", str(cfg.ROOT / "config.example.toml")])
+            self.assertTrue((run_dir / "packets" / "FINERACT-2690.pr.md").exists())
+            self.assertFalse(stale.exists())  # an earlier draft is removed once the report has red flags
+            text = (run_dir / "packets" / "FINERACT-2691.md").read_text()
+            self.assertIn("Resolve the red flag above", text)
+            self.assertNotIn("FINERACT-2691.pr.md", text)
 
 
 class FakeGitHub:
@@ -389,6 +517,7 @@ class LearningTest(unittest.TestCase):
         record = ScoreTest.record("FINERACT-2690", 5.0, "ready_for_review")
         stats = score.arm_stats([record], reviews, 0, learning)
         self.assertEqual((stats["maintainer_comments_median"], stats["changes_requested"]), (2, 1))
+        self.assertEqual(stats["maintainer_comments_per_merged_pr"], 2.0)
 
     def test_second_run_reads_the_cache(self):
         learn_from_reviews.learn(self.run_dir, FakeGitHub(self.PRS, self.RAW))

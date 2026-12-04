@@ -5,7 +5,8 @@
 api = "v3"                  # "v3" reports ACUs per session, which cost per accepted fix needs; "v1" doesn't
 org_id = ""                 # v3 only: your organization id (org-...)
 max_acu_per_session = 8     # sent as max_acu_limit; Devin stops a session at this cap. A mode can lower it.
-run_budget_acu = 60         # no new session starts once spent + in-flight caps would pass this
+run_budget_acu = 80         # for each mode in a run: no new session starts once that mode's spending, plus the
+                            # caps of its running sessions, would pass this. 80 lets ten fixes start at 8 ACUs.
 usd_per_acu = 0             # your plan's price per ACU; 0 leaves dollars out of the scorecard
 poll_seconds = 60
 max_concurrent = 2

@@ -37,8 +37,8 @@ their time is the budget.
    confirm the ticket is open and that every commit is signed. Then they run about 18 jobs after the main
    build, including integration tests on PostgreSQL, MySQL and MariaDB, compatibility checks for the API,
    database-migration safety and code-quality scans.
-3. A committer reviews it and accepts it with a merge commit, never a squash. So each commit has to make
-   sense on its own.
+3. A committer reviews it and accepts it. Each commit in the change stays separate in the project's
+   history (Fineract merges changes and never squashes them), so each one has to make sense on its own.
 
 | Measure | Value |
 | --- | --- |
@@ -94,7 +94,9 @@ about who may change what, an AI policy, and a public history to measure against
 | --- | --- |
 | Maintainers see AI-written changes as noise | Introduce the effort on the mailing list first. At most three open at a time. A person reviews and signs every one. |
 | A wrong fix in money arithmetic | Prove the bug with a failing test first. Devin stops and asks when a business rule is unclear. A person reviews every line. |
-| Working on a ticket someone else is doing | The shortlist skips assigned or claimed tickets and those with a fix in progress. |
+| Working on a ticket someone else is doing | The shortlist skips tickets assigned to someone and updated in the last 90 days, tickets someone has said they're working on, and, among the 60 best candidates, those an open pull request mentions. Devin's prompt lists any open pull request for its ticket, and Devin stops if there is one. |
 | Fixing a security problem in public | Tickets that look security-related are left out; `SECURITY.md` applies. |
-| Spending too much | A cap per session, a budget per run, and dry runs before live runs |
-| A comparison rigged against "Devin without this setup" | Same tickets and same machine for both. The plain version gets the prompt a busy maintainer would actually type. Failures count in the cost for both. |
+| Spending too much | A cap per session, a budget for each mode in a run, and dry runs before live runs |
+| A comparison rigged against plain Devin | The same tickets and the same starting code for both, on machines that can build Fineract. Plain Devin gets the prompt a busy maintainer would actually type. Failures count in the cost for both. |
+
+**Next:** [2. What we found](2-what-we-found.md)

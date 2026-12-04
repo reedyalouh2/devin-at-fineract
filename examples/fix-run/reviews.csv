@@ -1,3 +1,3 @@
 arm,ticket,gate_blocked,review_minutes,submitted,pr_url,merged,notes
 deployed,FINERACT-9901,no,14,yes,https://github.com/apache/fineract/pull/99001,yes,
-deployed,FINERACT-9905,no,6,no,,no,red flags: no failing test
+deployed,FINERACT-9904,no,6,no,,no,red flags: no failing test

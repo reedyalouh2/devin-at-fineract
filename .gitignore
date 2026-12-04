@@ -5,8 +5,9 @@ devin/ids.json
 # Dry runs are not evidence
 runs/dry-run-*/
 
-# Raw review comments: public, but people's words; only the aggregate is committed
+# Raw review comments and ticket text: public, but people's words; only summaries are committed
 discovery/output/cache/
+discovery/output/jira_candidates.csv
 runs/*/cache/
 
 __pycache__/

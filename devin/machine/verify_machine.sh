@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
 # Check that Devin's machine can do Fineract work before you take the snapshot.
-# Usage: bash verify_machine.sh [path-to-fineract] [path-to-devin-at-fineract]
+# Usage: bash verify_machine.sh [--build-only] [path-to-fineract] [path-to-devin-at-fineract]
+#   --build-only  for plain Devin's snapshot: the machine must build Fineract, and this deployment's kit
+#                 must not be on it, so the comparison measures only what the deployment adds.
 set -u
 
+BUILD_ONLY=false
+if [ "${1:-}" = "--build-only" ]; then BUILD_ONLY=true; shift; fi
 FINERACT="${1:-$HOME/repos/fineract}"
 KIT="${2:-$HOME/repos/devin-at-fineract}"
 failures=0
@@ -33,6 +37,7 @@ compiles() { (cd "$FINERACT" && ./gradlew --console=plain -q :fineract-core:comp
 check_runs() { python3 "$KIT/checks/pre_review_check.py" --help >/dev/null; }
 skill_present() { [ -f "$KIT/.agents/skills/fineract-ticket-to-pr/SKILL.md" ] && \
                   [ -f "$KIT/.agents/skills/fineract-bug-reproduction/SKILL.md" ]; }
+kit_absent() { [ ! -e "$KIT" ] || { echo "$KIT exists: remove it before plain Devin's snapshot"; return 1; }; }
 
 check "Fineract checkout at $FINERACT" test -f "$FINERACT/gradlew"
 check "upstream remote points at apache/fineract" has_upstream
@@ -41,11 +46,15 @@ check "java is version 25" java_is_25
 check "Docker daemon is reachable (needed to compile)" docker info
 check "enough memory for Gradle" enough_memory
 check "fineract-core compiles" compiles
-check "deployment kit and both skills at $KIT" skill_present
-check "pre-review check runs" check_runs
+if $BUILD_ONLY; then
+    check "deployment kit is not on the machine (plain Devin mustn't see it)" kit_absent
+else
+    check "deployment kit and both skills at $KIT" skill_present
+    check "pre-review check runs" check_runs
+fi
 
 if [ "$failures" -eq 0 ]; then
-    echo "Machine ready. Take the snapshot."
+    if $BUILD_ONLY; then echo "Machine ready for plain Devin. Take its snapshot."; else echo "Machine ready. Take the snapshot."; fi
 else
     echo "$failures check(s) failed. Fix them before taking the snapshot."
     exit 1

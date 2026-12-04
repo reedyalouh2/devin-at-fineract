@@ -1,4 +1,4 @@
-> **Illustration.** Made-up tickets and results, run through the real scripts to show what this file looks like. Nothing here happened. See [the examples](../../README.md).
+> **Illustration.** Made-up tickets and results, run through the real scripts to show what this file looks like. Nothing here happened, and links to tickets, sessions, branches and pull requests lead nowhere. See [the examples](../../README.md).
 
 <!-- DRY RUN: no Devin session ran. Don't submit this. -->
 ## Description

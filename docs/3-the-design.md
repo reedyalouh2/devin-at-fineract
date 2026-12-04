@@ -1,6 +1,6 @@
 # 3. The design
 
-[What we found](2-what-we-found.md) leads to one goal: **more accepted fixes per minute of a maintainer's
+[What we found](2-what-we-found.md) leads to one goal: **more accepted fixes for less of the maintainers'
 attention.** Six principles follow from it. Each one is carried by a Devin feature that this repository
 configures.
 
@@ -43,7 +43,8 @@ Fineract's own `fineract-testing` and `fineract-database` skills, which Devin al
 The [pre-review check](../checks/pre_review_check.py) turns Fineract's written rules into checks Devin runs
 before handing anything over. Every rule names the file it comes from. It was tested against the
 maintainers' own decisions: it blocks none of their 40 most recently accepted changes
-([calibration](../discovery/output/check_calibration.md)). It has two modes. Devin runs the first. The
+([calibration](../discovery/output/check_calibration.md)), so it raises no false alarms on work they
+approved. It has two modes. Devin runs the first. The
 person submitting runs the second after signing, and it adds the signature and ticket-status checks.
 
 **Carried by:** the check, called from the fix skill, and the Knowledge entry
@@ -71,7 +72,7 @@ of each commit, signs it, and runs the stricter checks. It pushes nothing: submi
 which holds even in a session started without the skill (from Slack, say), the result format
 [`ticket_result.schema.json`](../devin/schemas/ticket_result.schema.json), and
 [`review_packet.py`](../pilot/review_packet.py). Examples: [a clean packet](../examples/fix-run/packets/FINERACT-9901.md)
-and [one with six red flags](../examples/fix-run/packets/FINERACT-9905.md).
+and [one with six red flags](../examples/fix-run/packets/FINERACT-9904.md).
 
 ### 5. Every review makes the next fix better
 
@@ -93,8 +94,8 @@ same way.
 ### 6. Count what the customer pays
 
 The scorecard divides everything Devin spent by the fixes the maintainers accepted. That includes failed
-sessions and the backlog check. Each session has a spending cap, each run has a budget, and every run can
-first be rehearsed in a dry run that spends nothing. [Measuring success](5-measuring-success.md) has the details.
+sessions and the backlog check. Each session has a spending cap, each mode in a run has a budget, and every
+run can first be rehearsed in a dry run that spends nothing. [Measuring success](5-measuring-success.md) has the details.
 
 **Carried by:** ACU limits and the v3 sessions API, which reports what each session spent
 ([`devin_client.py`](../pilot/devin_client.py), [`run_tickets.py`](../pilot/run_tickets.py), [`score.py`](../pilot/score.py)).
@@ -105,11 +106,11 @@ first be rehearsed in a dry run that spends nothing. [Measuring success](5-measu
 | --- | --- | --- | --- |
 | **Skills** | Step-by-step procedures kept in a repository, which Devin finds on its machine | Two: check a bug, fix a bug. Devin also loads Fineract's own two. | [`.agents/skills/`](../.agents/skills) |
 | **Knowledge** | Short notes Devin recalls when they're relevant | Only what Fineract's repository doesn't already say: submission guardrails, build facts, and reviewers' lessons once a person approves them | [`devin/knowledge/`](../devin/knowledge) |
-| **Structured output** | A result in a fixed format, checked against a schema | One format for bug checks, one for fixes. Every result is checked on arrival, never trusted. | [`devin/schemas/`](../devin/schemas) |
+| **Structured output** | A result in a fixed format, checked against a schema | One format for bug checks, one for fixes. Every result is checked against its format on arrival, then its claims against its evidence. | [`devin/schemas/`](../devin/schemas) |
 | **Sessions API** | Starting and watching Devin sessions from code | Version 3 by default, because it reports what each session spent | [`pilot/devin_client.py`](../pilot/devin_client.py) |
-| **ACU limits** | A cap on what one session may spend | 3 per bug check, 8 per fix, and a budget for each run | [`config.example.toml`](../config.example.toml) |
+| **ACU limits** | A cap on what one session may spend | 3 per bug check, 8 per fix, and a budget for each mode in a run | [`config.example.toml`](../config.example.toml) |
 | **Machine snapshot** | The computer every session starts from | Java 25, Docker, a warm build cache, and a script that must pass before the snapshot is saved | [`devin/machine-setup.md`](../devin/machine-setup.md) |
-| **Prompts and tags** | What each session is told, and labels to find it by | Three prompts (plain, bug check, fix), each fingerprinted in the run log so they can't drift mid-run | [`devin/prompts/`](../devin/prompts) |
+| **Prompts and tags** | What each session is told, and labels to find it by | Three prompts (plain, bug check, fix). Each mode's prompt, skill and Knowledge are fingerprinted in the run log, and the runner refuses to continue a run if they change | [`devin/prompts/`](../devin/prompts) |
 
 ## What Devin is never allowed to do
 
@@ -117,7 +118,9 @@ first be rehearsed in a dry run that spends nothing. [Measuring success](5-measu
 | --- | --- |
 | Sign commits, propose changes upstream, or comment on the bug tracker | The skills, the guardrails Knowledge entry, and the setup: Devin is given access to my fork only |
 | Change real code during a backlog check | The bug-check skill. A person sees exactly what's on each test branch. |
-| Spend past its cap or the run's budget | The cap is sent with every session, and the runner won't start a session that could exceed the budget |
+| Spend past its cap or its mode's budget | The cap is sent with every session, and the runner won't start a session that could take its mode past the budget |
 | Work on anything that looks like a security problem | The ticket shortlist leaves those out, and `SECURITY.md` applies |
 
 The judgment calls behind these choices, and the options I turned down, are in [Decisions](decisions.md).
+
+**Next:** [4. A bug's journey](4-a-bugs-journey.md)
