@@ -1,17 +1,22 @@
-"""Measure how the customer's review pipeline behaves today (slide 2 of the deck).
+"""Measure how the customer's review pipeline behaves today.
 
 From GitHub search: how many pull requests were merged or closed unmerged in the
 window, how long merges took from opening, how outside contributors fare, and how
-big the open review queue is. From a local git clone (optional): who presses the
-merge button, and how many commits disclose AI assistance.
+big the open review queue is. From a local git clone (optional): how many people
+press the merge button, how many people wrote the accepted commits, and how many
+commits disclose AI assistance.
 
     python3 discovery/baseline_metrics.py --git-dir ~/src/fineract
+
+Names are withheld in everything it writes: committers become "Committer A" to "Committer G" by how
+many merges they made, and authors are counted, not listed. The point is the pattern, not the person.
 """
 
 import argparse
 import datetime as dt
 import json
 import pathlib
+import re
 import statistics
 import subprocess
 import sys
@@ -39,6 +44,18 @@ def collect(gh, query, start, end, chunk_days=10):
         for item in gh.search_issues(f"{query}:{a.isoformat()}..{b.isoformat()}"):
             seen[item["number"]] = item
     return list(seen.values())
+
+
+# Waiting-time bins for the chart in docs/img, in days from opening to merge.
+WAIT_BINS = [(0, 1, "Under a day"), (1, 3, "1-3 days"), (3, 7, "3-7 days"), (7, 14, "1-2 weeks"),
+             (14, 30, "2-4 weeks"), (30, 60, "1-2 months"), (60, None, "Over 2 months")]
+
+
+def histogram(hours):
+    """Counts per WAIT_BINS bin. A bin holds waits above its lower edge, up to and including its upper one."""
+    return [{"label": label, "from_days": lo, "to_days": hi,
+             "count": sum((lo == 0 or h > lo * 24) and (hi is None or h <= hi * 24) for h in hours)}
+            for lo, hi, label in WAIT_BINS]
 
 
 def percentile(values, pct):
@@ -73,6 +90,7 @@ def merge_stats(merged):
             "p90_hours": round(percentile(values, 90), 1),
             "share_within_1_day": round(sum(v <= 24 for v in values) / len(values), 3),
             "share_within_7_days": round(sum(v <= 24 * 7 for v in values) / len(values), 3),
+            "days_histogram": histogram(values),
         }
 
     return {"all": summary(hours), "by_association": {k: summary(v) for k, v in sorted(by_group.items())}}
@@ -81,6 +99,9 @@ def merge_stats(merged):
 def git_lines(git_dir, *args):
     out = subprocess.run(["git", "-C", str(git_dir), *args], capture_output=True, text=True, check=True)
     return [line for line in out.stdout.splitlines() if line.strip()]
+
+
+BOT = re.compile(r"\[bot\]|dependabot|renovate|github-actions", re.I)
 
 
 def normalize_tool(trailer):
@@ -100,24 +121,31 @@ def git_stats(git_dir, start, end):
                               f"--until={until}", "--format=%an\t%s")
         if "\tMerge pull request #" in line
     )
-    trailers = git_lines(git_dir, "log", "--no-merges", f"--since={since}", f"--until={until}",
-                         "--format=%H\x1f%(trailers:key=Assisted-By,valueonly,separator=%x2C)")
-    total = len(trailers)
+    commits = git_lines(git_dir, "log", "--no-merges", f"--since={since}", f"--until={until}",
+                        "--format=%an\x1f%ae\x1f%(trailers:key=Assisted-By,valueonly,separator=%x2C)")
+    total = len(commits)
     tools = Counter()
     assisted = 0
-    for line in trailers:
-        _, _, value = line.partition("\x1f")
+    people, bots, assisted_people, assisted_bots = set(), set(), set(), set()
+    for line in commits:
+        name, email, value = (line.split("\x1f") + ["", ""])[:3]
+        is_bot = bool(BOT.search(name) or BOT.search(email))
+        (bots if is_bot else people).add(name)
         if value.strip():
             assisted += 1
+            (assisted_bots if is_bot else assisted_people).add(name)
             tools.update({normalize_tool(v) for v in value.split(",") if v.strip()})
     merges = sum(mergers.values())
     return {
         "history_starts": min(dates) if dates else None,
-        "merges_by_person": dict(mergers.most_common(10)),
+        # Ranked by merges and labelled by rank, so no name is ever written down.
+        "merges_by_committer": {f"Committer {chr(65 + i)}": n for i, (_, n) in enumerate(mergers.most_common(10))},
         "top_merger_share": round(mergers.most_common(1)[0][1] / merges, 3) if merges else None,
         "non_merge_commits": total,
+        "commit_authors": {"people": len(people), "bots": len(bots)},
         "commits_with_assisted_by": assisted,
         "assisted_by_share": round(assisted / total, 3) if total else None,
+        "assisted_by_authors": {"people": len(assisted_people), "bots": len(assisted_bots)},
         "assisted_by_tools": dict(tools.most_common()),
     }
 
@@ -148,21 +176,27 @@ def to_markdown(r):
         lines.append(f"| {group} | {s['count']} | {s['median_hours']} | {s['share_within_7_days']:.0%} |")
     lines += ["", "_GitHub labels most Apache committers CONTRIBUTOR, so this is not an "
               "insider/outsider split._"]
-    lines += ["", "Top authors of merged pull requests: "
-              + ", ".join(f"{k} ({v})" for k, v in m["top_authors"].items())]
+    counts = m["top_author_counts"]
+    if counts:
+        lines += ["", f"The {len(counts)} most active authors of merged pull requests (names withheld) wrote "
+                  + (", ".join(map(str, counts[:-1])) + " and " if len(counts) > 1 else "")
+                  + f"{counts[-1]} of them."]
     g = r.get("git")
     if g:
         lines += [
             "",
-            "## Who merges, and AI disclosure (git history)",
+            "## Who merges, who writes, and AI disclosure (git history)",
             "",
-            "| Merged by | Pull requests |",
+            "| Merged by (names withheld) | Pull requests |",
             "|---|---|",
-            *[f"| {k} | {v} |" for k, v in g["merges_by_person"].items()],
+            *[f"| {k} | {v} |" for k, v in g["merges_by_committer"].items()],
             "",
             f"- The top merger pressed the button on **{g['top_merger_share']:.0%}** of merges.",
+            f"- People who wrote the {g['non_merge_commits']} accepted commits: **{g['commit_authors']['people']}**, "
+            f"plus {g['commit_authors']['bots']} bots that update dependencies.",
             f"- Commits with an `Assisted-By` trailer: **{g['commits_with_assisted_by']} of "
-            f"{g['non_merge_commits']}** ({g['assisted_by_share']:.0%}).",
+            f"{g['non_merge_commits']}** ({g['assisted_by_share']:.0%}), written by "
+            f"{g['assisted_by_authors']['people']} people and {g['assisted_by_authors']['bots']} bots.",
             "- Tools named in those trailers: "
             + ", ".join(f"{k} ({v})" for k, v in g["assisted_by_tools"].items()),
         ]
@@ -200,7 +234,7 @@ def main(argv=None):
             "count": len(merged),
             "per_day": round(len(merged) / args.days, 1),
             "time_to_merge": merge_stats(merged),
-            "top_authors": dict(authors.most_common(8)),
+            "top_author_counts": [n for _, n in authors.most_common(8)],  # counts only: names withheld
             "bot_authored": sum(pr["user"]["login"].endswith("[bot]") for pr in merged),
         },
         "closed_unmerged": {

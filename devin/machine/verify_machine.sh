@@ -30,8 +30,9 @@ not_signing() {
         return 1; }
 }
 compiles() { (cd "$FINERACT" && ./gradlew --console=plain -q :fineract-core:compileJava); }
-gate_runs() { python3 "$KIT/gate/pre_review_check.py" --help >/dev/null; }
-skill_present() { [ -f "$KIT/.agents/skills/fineract-ticket-to-pr/SKILL.md" ]; }
+check_runs() { python3 "$KIT/checks/pre_review_check.py" --help >/dev/null; }
+skill_present() { [ -f "$KIT/.agents/skills/fineract-ticket-to-pr/SKILL.md" ] && \
+                  [ -f "$KIT/.agents/skills/fineract-bug-reproduction/SKILL.md" ]; }
 
 check "Fineract checkout at $FINERACT" test -f "$FINERACT/gradlew"
 check "upstream remote points at apache/fineract" has_upstream
@@ -40,8 +41,8 @@ check "java is version 25" java_is_25
 check "Docker daemon is reachable (needed to compile)" docker info
 check "enough memory for Gradle" enough_memory
 check "fineract-core compiles" compiles
-check "deployment kit at $KIT" skill_present
-check "pre-review check runs" gate_runs
+check "deployment kit and both skills at $KIT" skill_present
+check "pre-review check runs" check_runs
 
 if [ "$failures" -eq 0 ]; then
     echo "Machine ready. Take the snapshot."

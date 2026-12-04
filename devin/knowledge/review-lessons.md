@@ -11,4 +11,4 @@ review comments on merged pull requests. Keep only the lessons that:
 3. can be stated as one instruction with one example.
 
 Then replace this text with those lessons, each with a link to one pull request where a reviewer asked
-for it, and change `status` to `ready`. `harness/sync_primitives.py` doesn't upload drafts.
+for it, and change `status` to `ready`. `pilot/sync_primitives.py` doesn't upload drafts.

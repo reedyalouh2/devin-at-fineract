@@ -42,9 +42,11 @@ done or in progress, stop and report `already_addressed`.
 2. If the ticket is ambiguous in a way that changes the fix, stop and report `needs_human`
    with the question in `questions_for_human`. Don't guess at business rules for loans,
    interest or accounting.
-3. Write a test that fails for the reason in the ticket, in the module you will change.
-   Prefer a unit test. Run it and keep the failing line for your report:
-   `./gradlew :<module>:test --tests <TestClass>`.
+3. If the prompt names a reproduction branch, the backlog check already wrote a failing test.
+   Bring it over with `git fetch origin <branch>` and `git cherry-pick upstream/develop..FETCH_HEAD`,
+   then run it and confirm it still fails. Otherwise write a test that fails for the reason in the
+   ticket, in the module you will change. Prefer a unit test. Run it and keep the failing line for
+   your report: `./gradlew :<module>:test --tests <TestClass>`.
 4. If the bug can only be shown through the API, write the integration test but don't start
    the Docker test stack unless the prompt allows it. Report the test as `not_run`.
 
@@ -62,7 +64,7 @@ done or in progress, stop and report `already_addressed`.
 cd ~/repos/fineract
 ./gradlew :<module>:spotlessApply
 ./gradlew :<module>:test --tests <TestClass>
-python3 ~/repos/devin-at-fineract/gate/pre_review_check.py \
+python3 ~/repos/devin-at-fineract/checks/pre_review_check.py \
     --repo-dir ~/repos/fineract --base upstream/develop --profile agent --gradle --gradle-tests
 ```
 
@@ -76,7 +78,7 @@ isn't running, start it rather than skipping the build.
 - First line: the pull request title, `<TICKET>: <Upper-case imperative verb> <what changes>`,
   for example `FINERACT-2690: Fix interest rounding on rescheduled loans`.
 - Body: the root cause, why this fix, and how you tested it.
-- Last line: `Assisted-By: Devin`.
+- Last line: the `Assisted-By:` line from the prompt (`Assisted-By: Devin` if it gives none).
 - `git push origin HEAD`
 
 ## 6. Report

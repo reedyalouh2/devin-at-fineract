@@ -1,0 +1,9 @@
+{
+  "https://github.com/apache/fineract/pull/99001": {
+    "arm": "deployed",
+    "changes_requested": 1,
+    "maintainer_comments": 2,
+    "merged": true,
+    "ticket": "FINERACT-9901"
+  }
+}

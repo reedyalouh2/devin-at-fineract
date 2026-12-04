@@ -1,12 +1,18 @@
 import datetime as dt
 import io
 import json
+import os
 import pathlib
+import re
+import subprocess
 import sys
+import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "discovery"))
 import baseline_metrics  # noqa: E402
+import draw_charts  # noqa: E402
 import jira_candidates as jira  # noqa: E402
 import mine_reviews as mine  # noqa: E402
 
@@ -117,6 +123,69 @@ class BaselineTest(unittest.TestCase):
         self.assertEqual(stats["all"]["median_hours"], 30.0)
         self.assertAlmostEqual(stats["all"]["share_within_1_day"], 0.333, places=3)
         self.assertEqual(stats["by_association"]["MEMBER"]["count"], 1)
+        self.assertEqual([b["count"] for b in stats["all"]["days_histogram"]], [1, 1, 0, 1, 0, 0, 0])
+
+    def test_histogram_edges(self):
+        counts = [b["count"] for b in baseline_metrics.histogram([0, 24, 24.1, 168, 168.1, 24 * 60, 24 * 61])]
+        self.assertEqual(counts, [2, 1, 1, 1, 0, 1, 1])  # each bin includes its upper edge: 168 h is 3-7 days
+
+
+class GitStatsTest(unittest.TestCase):
+    """Who merges and who writes, read from git history, with every name withheld."""
+
+    def git(self, repo, *args, name="Pat Person", email="pat@example.org"):
+        env = {**os.environ, "GIT_AUTHOR_NAME": name, "GIT_AUTHOR_EMAIL": email, "GIT_COMMITTER_NAME": name,
+               "GIT_COMMITTER_EMAIL": email, "GIT_AUTHOR_DATE": "2026-11-01T12:00:00Z",
+               "GIT_COMMITTER_DATE": "2026-11-01T12:00:00Z"}
+        subprocess.run(["git", "-C", repo, "-c", "commit.gpgsign=false", *args], check=True, capture_output=True,
+                       env=env)
+
+    def test_names_withheld_and_bots_counted_apart_from_people(self):
+        with tempfile.TemporaryDirectory() as repo:
+            self.git(repo, "init", "-q", "-b", "develop")
+            self.git(repo, "commit", "-q", "--allow-empty", "-m", "FINERACT-1: Fix a thing\n\nAssisted-By: Claude")
+            self.git(repo, "switch", "-q", "-c", "feature")
+            self.git(repo, "commit", "-q", "--allow-empty", "-m", "Bump a library",
+                     name="dependabot[bot]", email="49699333+dependabot[bot]@users.noreply.github.com")
+            self.git(repo, "switch", "-q", "develop")
+            self.git(repo, "merge", "-q", "--no-ff", "feature", "-m", "Merge pull request #1 from someone/feature",
+                     name="Alice Maintainer", email="alice@example.org")
+            stats = baseline_metrics.git_stats(repo, dt.date(2026, 10, 5), dt.date(2026, 12, 3))
+        self.assertEqual(stats["merges_by_committer"], {"Committer A": 1})
+        self.assertEqual(stats["top_merger_share"], 1.0)
+        self.assertEqual(stats["non_merge_commits"], 2)
+        self.assertEqual(stats["commit_authors"], {"people": 1, "bots": 1})
+        self.assertEqual(stats["assisted_by_authors"], {"people": 1, "bots": 0})
+        self.assertEqual(stats["assisted_by_tools"], {"claude": 1})
+        written = json.dumps(stats)
+        for name in ("Alice", "Pat Person", "dependabot"):
+            self.assertNotIn(name, written)
+
+
+class ChartTest(unittest.TestCase):
+    """The charts in docs/img are drawn from discovery/output/baseline.json, never typed in."""
+
+    def test_every_chart_is_valid_svg_built_from_the_data(self):
+        baseline = json.loads(draw_charts.BASELINE.read_text())
+        merges = baseline["git"]["merges_by_committer"]
+        self.assertTrue(all(re.fullmatch(r"Committer [A-Z]", k) for k in merges))  # names withheld in the data
+        for name, draw in draw_charts.CHARTS.items():
+            for theme in draw_charts.THEMES:
+                root = ET.fromstring(draw(baseline, theme))
+                self.assertEqual(root.get("role"), "img")
+                desc = root.find("{http://www.w3.org/2000/svg}desc").text
+                if name == "who-merges":
+                    self.assertIn(f"Committer A: {max(merges.values())}", desc)
+                if name == "wait-times":
+                    self.assertIn(str(baseline["merged"]["count"]), draw(baseline, theme))
+                if name == "ai-disclosure":
+                    self.assertIn("Devin: 0", desc)
+
+    def test_committed_charts_match_the_data(self):
+        baseline = json.loads(draw_charts.BASELINE.read_text())
+        for name, draw in draw_charts.CHARTS.items():
+            self.assertEqual((draw_charts.OUT / f"{name}.svg").read_text(), draw(baseline, "light"),
+                             f"docs/img/{name}.svg is stale: run python3 discovery/draw_charts.py")
 
 
 if __name__ == "__main__":

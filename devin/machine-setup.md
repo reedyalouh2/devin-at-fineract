@@ -9,8 +9,9 @@ Fineract, as any customer's would, but none of this deployment's skill, Knowledg
 
 ## 1. Repositories
 
-Add your Fineract fork in Devin's repository setup. In the machine's terminal, add the upstream
-remote so Devin can branch from the real `develop`:
+Add your Fineract fork in Devin's repository setup, and give Devin access to the fork only, not to
+apache/fineract: Devin pushes branches, and a person submits them. In the machine's terminal, add the
+upstream remote so Devin can branch from the real `develop`:
 
 ```bash
 cd ~/repos/fineract
@@ -45,15 +46,16 @@ Stop here and run the baseline.
 ## 4. The deployment kit
 
 Add this repository (`devin-at-fineract`) to Devin's machine as well, cloned to `~/repos/devin-at-fineract`.
-Devin finds the `fineract-ticket-to-pr` skill in its `.agents/skills` folder, and the skill calls
-`gate/pre_review_check.py` from it. Fineract's own skills (`fineract-testing`, `fineract-database`) come
+Devin finds this deployment's two skills in its `.agents/skills` folder: `fineract-bug-reproduction`
+for the backlog check and `fineract-ticket-to-pr` for fixes. The fix skill calls
+`checks/pre_review_check.py` from the kit. Fineract's own skills (`fineract-testing`, `fineract-database`) come
 with the Fineract repository.
 
 ## 5. Knowledge
 
 ```bash
-python3 harness/sync_primitives.py            # shows what would change
-python3 harness/sync_primitives.py --apply    # uploads the ready entries in devin/knowledge
+python3 pilot/sync_primitives.py            # shows what would change
+python3 pilot/sync_primitives.py --apply    # uploads the ready entries in devin/knowledge
 ```
 
 ## 6. Check the machine

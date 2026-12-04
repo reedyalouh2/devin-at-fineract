@@ -1,0 +1,53 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Fineract reproduction result",
+  "description": "What a Devin session reports after checking whether one reported bug still happens.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ticket", "verdict", "summary", "confidence", "friction"],
+  "properties": {
+    "ticket": {"type": "string", "pattern": "^FINERACT-[0-9]+$"},
+    "verdict": {
+      "type": "string",
+      "enum": ["reproduced", "not_reproduced", "needs_live_instance", "needs_info", "not_a_bug"]
+    },
+    "summary": {"type": "string", "description": "One plain sentence a maintainer can read in JIRA."},
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "branch": {"type": "string", "description": "Branch on the fork holding the test, e.g. devin/repro/FINERACT-1234."},
+        "test": {"type": "string", "description": "TestClass#method"},
+        "command": {"type": "string"},
+        "output": {"type": "string", "description": "The failing assertion or the passing result, copied exactly."}
+      }
+    },
+    "likely_fixed_by": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["commit", "reason"],
+      "properties": {
+        "commit": {"type": "string"},
+        "subject": {"type": "string"},
+        "reason": {"type": "string", "description": "Why this commit, in one sentence."}
+      }
+    },
+    "affected_code": {"type": "array", "items": {"type": "string"}},
+    "fix_size": {"type": "string", "enum": ["small", "medium", "large", "unknown"]},
+    "questions_for_reporter": {"type": "array", "items": {"type": "string"}},
+    "confidence": {"type": "string", "enum": ["high", "medium", "low"]},
+    "friction": {
+      "type": "array",
+      "description": "What cost time: machine, build, ticket or instructions.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["category", "detail"],
+        "properties": {
+          "category": {"type": "string", "enum": ["machine", "build", "tests", "ticket", "instructions", "other"]},
+          "detail": {"type": "string"}
+        }
+      }
+    }
+  }
+}

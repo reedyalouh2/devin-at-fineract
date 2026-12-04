@@ -1,6 +1,6 @@
 {
   "repo": "apache/fineract",
-  "generated_at": "2026-12-04 00:38 UTC",
+  "generated_at": "2026-12-04 01:47 UTC",
   "window": {
     "start": "2026-10-05",
     "end": "2026-12-03",
@@ -16,7 +16,51 @@
         "p75_hours": 424.5,
         "p90_hours": 1282.5,
         "share_within_1_day": 0.16,
-        "share_within_7_days": 0.5
+        "share_within_7_days": 0.5,
+        "days_histogram": [
+          {
+            "label": "Under a day",
+            "from_days": 0,
+            "to_days": 1,
+            "count": 95
+          },
+          {
+            "label": "1-3 days",
+            "from_days": 1,
+            "to_days": 3,
+            "count": 113
+          },
+          {
+            "label": "3-7 days",
+            "from_days": 3,
+            "to_days": 7,
+            "count": 89
+          },
+          {
+            "label": "1-2 weeks",
+            "from_days": 7,
+            "to_days": 14,
+            "count": 100
+          },
+          {
+            "label": "2-4 weeks",
+            "from_days": 14,
+            "to_days": 30,
+            "count": 100
+          },
+          {
+            "label": "1-2 months",
+            "from_days": 30,
+            "to_days": 60,
+            "count": 48
+          },
+          {
+            "label": "Over 2 months",
+            "from_days": 60,
+            "to_days": null,
+            "count": 49
+          }
+        ]
       },
       "by_association": {
         "CONTRIBUTOR": {
@@ -25,7 +69,51 @@
           "p75_hours": 425.8,
           "p90_hours": 1282.5,
           "share_within_1_day": 0.16,
-          "share_within_7_days": 0.496
+          "share_within_7_days": 0.496,
+          "days_histogram": [
+            {
+              "label": "Under a day",
+              "from_days": 0,
+              "to_days": 1,
+              "count": 93
+            },
+            {
+              "label": "1-3 days",
+              "from_days": 1,
+              "to_days": 3,
+              "count": 113
+            },
+            {
+              "label": "3-7 days",
+              "from_days": 3,
+              "to_days": 7,
+              "count": 83
+            },
+            {
+              "label": "1-2 weeks",
+              "from_days": 7,
+              "to_days": 14,
+              "count": 98
+            },
+            {
+              "label": "2-4 weeks",
+              "from_days": 14,
+              "to_days": 30,
+              "count": 100
+            },
+            {
+              "label": "1-2 months",
+              "from_days": 30,
+              "to_days": 60,
+              "count": 48
+            },
+            {
+              "label": "Over 2 months",
+              "from_days": 60,
+              "to_days": null,
+              "count": 48
+            }
+          ]
         },
         "MEMBER": {
           "count": 10,
@@ -33,7 +121,51 @@
           "p75_hours": 120.0,
           "p90_hours": 190.8,
           "share_within_1_day": 0.2,
-          "share_within_7_days": 0.8
+          "share_within_7_days": 0.8,
+          "days_histogram": [
+            {
+              "label": "Under a day",
+              "from_days": 0,
+              "to_days": 1,
+              "count": 2
+            },
+            {
+              "label": "1-3 days",
+              "from_days": 1,
+              "to_days": 3,
+              "count": 0
+            },
+            {
+              "label": "3-7 days",
+              "from_days": 3,
+              "to_days": 7,
+              "count": 6
+            },
+            {
+              "label": "1-2 weeks",
+              "from_days": 7,
+              "to_days": 14,
+              "count": 2
+            },
+            {
+              "label": "2-4 weeks",
+              "from_days": 14,
+              "to_days": 30,
+              "count": 0
+            },
+            {
+              "label": "1-2 months",
+              "from_days": 30,
+              "to_days": 60,
+              "count": 0
+            },
+            {
+              "label": "Over 2 months",
+              "from_days": 60,
+              "to_days": null,
+              "count": 0
+            }
+          ]
         },
         "NONE": {
           "count": 1,
@@ -41,27 +173,71 @@
           "p75_hours": 2458.7,
           "p90_hours": 2458.7,
           "share_within_1_day": 0.0,
-          "share_within_7_days": 0.0
+          "share_within_7_days": 0.0,
+          "days_histogram": [
+            {
+              "label": "Under a day",
+              "from_days": 0,
+              "to_days": 1,
+              "count": 0
+            },
+            {
+              "label": "1-3 days",
+              "from_days": 1,
+              "to_days": 3,
+              "count": 0
+            },
+            {
+              "label": "3-7 days",
+              "from_days": 3,
+              "to_days": 7,
+              "count": 0
+            },
+            {
+              "label": "1-2 weeks",
+              "from_days": 7,
+              "to_days": 14,
+              "count": 0
+            },
+            {
+              "label": "2-4 weeks",
+              "from_days": 14,
+              "to_days": 30,
+              "count": 0
+            },
+            {
+              "label": "1-2 months",
+              "from_days": 30,
+              "to_days": 60,
+              "count": 0
+            },
+            {
+              "label": "Over 2 months",
+              "from_days": 60,
+              "to_days": null,
+              "count": 1
+            }
+          ]
         }
       }
     },
-    "top_authors": {
-      "rymghosn": 56,
-      "adamsaghy": 39,
-      "oleksii-novikov-onix": 32,
-      "alberto-art3ch": 29,
-      "Abhishek6122008": 22,
-      "ImalkaPerera": 21,
-      "SamaSVM": 20,
-      "samchinmaya": 19
-    },
+    "top_author_counts": [
+      56,
+      39,
+      32,
+      29,
+      22,
+      21,
+      20,
+      19
+    ],
     "bot_authored": 14
   },
   "closed_unmerged": {
     "count": 36,
     "share_of_closed": 0.057
   },
-  "open_now": 71,
+  "open_now": 63,
   "queries": {
     "merged": "repo:apache/fineract is:pr is:merged merged:2026-10-05..2026-12-03",
     "closed_unmerged": "repo:apache/fineract is:pr is:closed is:unmerged closed:2026-10-05..2026-12-03",
@@ -69,19 +245,27 @@
   },
   "git": {
     "history_starts": "2026-02-02",
-    "merges_by_person": {
-      "Adam Saghy": 463,
-      "Aman Mittal": 63,
-      "V\u00edctor Romero": 31,
-      "Arnold G\u00e1lovics": 21,
-      "Adam Monsen": 4,
-      "Aleksandar Vidakovic": 3,
-      "mariiaKraievska": 1
+    "merges_by_committer": {
+      "Committer A": 463,
+      "Committer B": 63,
+      "Committer C": 31,
+      "Committer D": 21,
+      "Committer E": 4,
+      "Committer F": 3,
+      "Committer G": 1
     },
     "top_merger_share": 0.79,
     "non_merge_commits": 793,
+    "commit_authors": {
+      "people": 108,
+      "bots": 2
+    },
     "commits_with_assisted_by": 249,
     "assisted_by_share": 0.314,
+    "assisted_by_authors": {
+      "people": 47,
+      "bots": 0
+    },
     "assisted_by_tools": {
       "claude": 228,
       "codex": 8,

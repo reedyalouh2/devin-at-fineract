@@ -4,7 +4,7 @@ import sys
 import tempfile
 import unittest
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "gate"))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "checks"))
 import pre_review_check as gate  # noqa: E402
 
 

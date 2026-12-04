@@ -13,9 +13,9 @@ These rules hold in every Fineract session, however it was started.
 - Pull request title, and the first line of a single-commit change:
   `FINERACT-<number>: <Upper-case imperative verb> <description>`. CI rejects titles without the
   JIRA key and checks that the ticket is Open or In Progress (`.github/workflows/pr-title-check.yml`).
-- End every commit message with `Assisted-By: Devin`. Fineract's AI policy requires the trailer
-  (`CONTRIBUTING.md` > AI Policy).
+- End every commit message with the `Assisted-By:` line the session prompt gives, or `Assisted-By: Devin`
+  if it gives none. Fineract's AI policy requires the trailer (`CONTRIBUTING.md` > AI Policy).
 - Keep changes small. Fineract doesn't accept "code dump" pull requests (`CONTRIBUTING.md` > Pull Requests).
 - Before saying a branch is ready, run
-  `python3 ~/repos/devin-at-fineract/gate/pre_review_check.py --repo-dir ~/repos/fineract --base upstream/develop --profile agent --gradle`
+  `python3 ~/repos/devin-at-fineract/checks/pre_review_check.py --repo-dir ~/repos/fineract --base upstream/develop --profile agent --gradle`
   and fix everything it blocks.
